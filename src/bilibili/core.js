@@ -81,7 +81,11 @@ export function sanitizeEvidence(raw, pageUrl) {
 export function prefilter(evidence, settings = DEFAULTS) {
   return globalThis.BlockSBBiliSignals.prefilter(evidence.reply, settings);
 }
-export const policyKey = (settings, connection) => JSON.stringify([POLICY_VERSION, { ...settings, enabled: undefined }, connection.model, connection.endpoint]);
+export const policyKey = (settings, connection) => JSON.stringify(
+  connection.apiFormat && connection.apiFormat !== "jev"
+    ? [POLICY_VERSION, { ...settings, enabled: undefined }, connection.model, connection.endpoint, connection.apiFormat]
+    : [POLICY_VERSION, { ...settings, enabled: undefined }, connection.model, connection.endpoint]
+);
 /** Build the existing Jev choice protocol; only candidate text and necessary context leave the browser. */
 export function buildRequest(evidence, settings, model) {
   // Preserve speaker identity without sending UIDs. Order follows the validated parent chain,

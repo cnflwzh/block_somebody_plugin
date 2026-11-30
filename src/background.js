@@ -6,7 +6,7 @@ import { dashboardSnapshot } from "./lib/dashboard.js";
 import "./lib/i18n.js";
 const { t } = globalThis.BlockSBI18n;
 import { read, change, key, ready } from "./lib/store.js";
-import { PRESETS, DEFAULT_ENDPOINT, JEV_CACHE_TTL, STANCE_PROMPT_VERSION, DECISION_VERSION, decideAction, normalizeHandle, sanitizePost, numericId, isWhitelisted, sameTarget, matchingNameRules, updateSettings, buildRequest, parseDecision, validateThread } from "./lib/core.js";
+import { PRESETS, DEFAULT_ENDPOINT, DEFAULT_API_FORMAT, JEV_CACHE_TTL, STANCE_PROMPT_VERSION, DECISION_VERSION, decideAction, normalizeHandle, sanitizePost, numericId, isWhitelisted, sameTarget, matchingNameRules, updateSettings, buildRequest, parseDecision, validateThread } from "./lib/core.js";
 import { askJev } from "./lib/jev.js";
 import { askJevCached, cleanJevCache, clearJevCache, requestKey } from "./lib/jev-cache.js";
 import { xSession, postBlock } from "./lib/x-block.js";
@@ -18,7 +18,6 @@ import { OBSERVER_VERSION, observerExempt, getObserverRule, normalizeObserverRul
 import { observerUserKey, observerEvidenceKey, readObserverEvidence, readObserverUser, readObserverAll, readObserverReplies, observerEpoch, saveObserverEvidence, markObserverEvaluated, forgetObserverUser, reserveObserverBudget, readObserverBudget, cleanObserverEvidence } from "./lib/observer-store.js";
 
 import { contentExcepted, addContentException } from "./lib/content-exceptions.js";
-import { previewStance } from "./lib/settings-preview.js";
 import { ACCOUNT_REVIEW_VERSION, reviewContext, selectReviewSamples, buildAccountReviewRequest, eligibleAccountReview, reviewPolicyKey, accountReviewConfig } from "./lib/observer-review.js";
 import { reserveAccountReview, saveAccountReview, clearAccountReviewData } from "./lib/observer-store.js";
 import { reserveReplyCollection, finishReplyCollection, readReplyCollection, readReplyCollections } from "./lib/observer-store.js";
@@ -122,7 +121,7 @@ async function snapshot(sender, accountValue, view) {
     return { filterSubscriptions: (db.filterSubscriptions || []).map(({ id, url, autoUpdate, lastCheck, lastAttempt, error, rules }) => ({ id, url, autoUpdate, lastCheck, lastAttempt, error, count: rules.length, rules: rules.map(({ name, action }) => ({ name, action })) })), dashboard: view === "dashboard" ? dashboardSnapshot(db, await readObserverAll()) : null, settings, presets: PRESETS, whitelist: db.whitelist, history: history.slice().reverse(), nextActionAt: db.nextActionAt || 0, filterEvents: db.filterEvents || [], filterErrors: db.filterErrors || {}, sessions: Object.values(db.sessions).map(({ following, ...session }) => session), observer: !scoped || view === "observer" ? await observerSnapshot(db) : null, view: scoped ? view : "all", queueError: db.queueError, queueNotice: db.queueNotice || "", modelError: db.modelError };
   }
   const s = db.session;
-  const { endpoint, customPrompt, analysisRule, legalAcceptance, needsOnboarding, ...pageSettings } = settings;
+  const { endpoint, apiFormat, customPrompt, analysisRule, legalAcceptance, needsOnboarding, ...pageSettings } = settings;
   if (pageSettings.observer) {
     const { prompt, analysisRule, reviewRule, ...publicObserver } = pageSettings.observer, rule = getObserverRule(pageSettings.observer);
     if (publicObserver.mode === "combined") { publicObserver.showMarkers = true; publicObserver.mask = false; }
@@ -374,7 +373,7 @@ function taskUndoPlan(db, account, rootId) {
     // A later task may own the account's current relationship. Do not undo it through an older record.
     const latest = db.history.findLast(other => other.account === account && sameTarget(other.target, h.target));
     if (latest?.id !== h.id || h.status === "preexisting") { if (!["cancelled", "unblocked"].includes(h.status)) plan.protected++; continue; }
-    const job = db.jobs.find(j => j.historyId === h.id && ["pending", "running"].includes(j.status));
+    const job = db.jobs.findLast(j => j.historyId === h.id && ["pending", "running"].includes(j.status));
     if (job?.kind === "block") {
       if (job.status === "running" && job.submitted) plan.inFlight.push(h.id);
       else plan.cancel.push(h.id);
@@ -535,7 +534,7 @@ function observerSummary(rows, config, fingerprint, db) {
 }
 async function observerFingerprint(db) {
   const config = observerConfig(db);
-  return requestKey({ module: OBSERVER_VERSION, mode: config.mode, ...(config.mode === "combined" ? { collection: ACCOUNT_REVIEW_VERSION } : {}), model: db.settings.model, ...observerRuleIdentity(config) }, db.settings.endpoint);
+  return requestKey({ module: OBSERVER_VERSION, mode: config.mode, ...(config.mode === "combined" ? { collection: ACCOUNT_REVIEW_VERSION } : {}), model: db.settings.model, ...observerRuleIdentity(config) }, db.settings.endpoint, db.settings.apiFormat);
 }
 function observerHistoryIndex(db) {
   const index = new Map();
@@ -685,7 +684,7 @@ async function reviewObservedAccount({ db, account, root, reply, ancestors, bind
     const payload = await askJevCached(request, secret, controller.signal, p => parseObserverDecision(p, accountReviewConfig(config)), db.settings.cacheLimit, db.settings.endpoint, async () => {
       if (!await permitted()) throw Object.assign(new Error("Review cancelled"), { code: "OBSERVER_CANCELLED" });
       await reserveObserverBudget();
-    });
+    }, db.settings.apiFormat);
     if (!await permitted()) return;
     const decision = parseObserverDecision(payload, accountReviewConfig(config));
     await saveAccountReview(evidenceKey, epoch, { version: ACCOUNT_REVIEW_VERSION, fingerprint, policyKey: reviewPolicyKey(config), replyIds, at: Date.now(), accountSignals: signals, decision });
@@ -740,7 +739,7 @@ async function observeReply(message, sender) {
         const current = await read();
         if (!observerAllowed(current, account, root, reply, ancestors) || controller.signal.aborted || await observerFingerprint(current) !== fingerprint) throw Object.assign(new Error("Observer observation cancelled"), { code: "OBSERVER_CANCELLED" });
         await reserveObserverBudget();
-      });
+      }, db.settings.apiFormat);
       decision = parseObserverDecision(payload, config);
     } catch (error) {
       // Only a completed but malformed answer gets a per-reply tombstone. Connection,
@@ -818,7 +817,7 @@ async function classify(message, sender) {
     const analysisConfig = db.settings;
     const revision = analysisConfig.analysisRevision || 0;
     const request = buildRequest(s.root, reply, parent, analysisConfig.model, analysisConfig.customPrompt, analysisConfig.analysisRule);
-    const digest = await requestKey(request, analysisConfig.endpoint);
+    const digest = await requestKey(request, analysisConfig.endpoint, analysisConfig.apiFormat);
     const cached = s.results[reply.id];
     if (cached?.requestKey === digest && cached.analyzedAt > Date.now() - JEV_CACHE_TTL) {
       if (cached.error) return cached;
@@ -848,7 +847,7 @@ async function classify(message, sender) {
     let payload;
     try {
       payload = await askJevCached(request, apiKey, controller.signal,
-        answer => parseDecision(answer, db.settings, s.root, reply, parent), db.settings.cacheLimit, analysisConfig.endpoint);
+        answer => parseDecision(answer, db.settings, s.root, reply, parent), db.settings.cacheLimit, analysisConfig.endpoint, undefined, analysisConfig.apiFormat);
     }
     catch (e) {
       if (e.code === "JEV_INVALID_ANSWER" && !controller.signal.aborted) {
@@ -1170,40 +1169,6 @@ async function handle(message, sender) {
     if (session?.id !== s.id || session.account !== account || session.stopped || await currentPostId(sender) !== s.root.id) return [];
     return result.filter(p => p.conversationId === session.root.conversationId && !isWhitelisted(current, p));
   }
-  if (type === "SETTINGS_EFFECT_PREVIEW") {
-    if (!ui || !["observer", "stance"].includes(message.module)) throw new Error(t("ui_invalid_request_source"));
-    const db = await read();
-    if (message.module === "stance") {
-      const allowed = ["preset", "high", "confidence", "skipFollowing", "maskEnabled", "maskThreshold", "autoLoadDefault"];
-      const patch = Object.fromEntries(Object.entries(message.value || {}).filter(([key]) => allowed.includes(key)));
-      const config = updateSettings(db.settings, patch);
-      const sessions = Object.values(db.sessions).map(session => ({ ...session, results: Object.fromEntries(Object.entries(session.results || {}).filter(([replyId, result]) => {
-        const target = { id: replyId, handle: result.handle, userId: session.following?.[`handle:${result.handle}`]?.userId || "" };
-        return !isWhitelisted(db, target) && !contentExcepted(db, session.account, session.root.id, target)
-          && !(config.skipFollowing && followingStatus(db, session.account, target) !== false);
-      })) }));
-      return previewStance(db.settings, config, sessions);
-    }
-    const config = normalizeObserverSettings(message.value, observerConfig(db));
-    // Only threshold/cumulative changes can reuse today's evidence; never relabel with a different rubric.
-    if (JSON.stringify(observerRuleIdentity(config)) !== JSON.stringify(observerRuleIdentity(observerConfig(db)))) return { available: false, reason: "stale-draft" };
-    const fingerprint = await observerFingerprint(db), all = await readObserverAll(), groups = new Map();
-    for (const e of all) if (!e.withdrawn && !e.error && !e.simulation && e.fingerprint === fingerprint
-      && e.observedAt > Date.now() - Math.max(config.retentionDays, observerConfig(db).retentionDays) * 86400000 && !isWhitelisted(db, e)
-      && !contentExcepted(db, e.account, e.rootId, { ...e, id: e.replyId })
-      && !(db.observerSnoozedUntil?.[e.userKey] > Date.now())) {
-      if (!groups.has(e.userKey)) groups.set(e.userKey, []); groups.get(e.userKey).push(e);
-    }
-    let total = 0, matched = 0, blocked = 0, changed = 0;
-    for (const entries of groups.values()) {
-      const eligibleRows = policy => entries.filter(e => !(policy.scope === "blue" && !e.blueVerified)
-        && !(policy.skipFollowing && followingStatus(db, e.account, e) !== false));
-      const before = summarizeObserverEvidence(eligibleRows(observerConfig(db)), observerConfig(db), fingerprint), after = summarizeObserverEvidence(eligibleRows(config), config, fingerprint);
-      total += after.valid; matched += after.hits; blocked += after.eligible; changed += before.eligible !== after.eligible;
-    }
-    return { module: "observer", available: groups.size > 0, total, matched, blocked, masked: config.mask ? matched : 0, changed,
-      ...(groups.size ? {} : { reason: "no-current-results" }) };
-  }
   if (type === "CLEAR_JEV_CACHE") {
     if (!ui) throw new Error(t("ui_invalid_request_source"));
     return { cleared: await clearJevCache() };
@@ -1260,9 +1225,9 @@ async function handle(message, sender) {
     const db = await read(), { settings } = db;
     if (message.module === "observer") {
       const config = observerConfig(db);
-      return { rule: message.mode === "combined" ? getReviewRule(config) : getObserverRule({ ...config, mode: "cumulative" }), revision: db.observerEditorRevision ?? db.observerPolicyRevision ?? 0, model: settings.model, language: settings.language || "auto" };
+      return { rule: message.mode === "combined" ? getReviewRule(config) : getObserverRule({ ...config, mode: "cumulative" }), revision: db.observerEditorRevision ?? db.observerPolicyRevision ?? 0, model: settings.model, apiFormat: settings.apiFormat || DEFAULT_API_FORMAT, language: settings.language || "auto" };
     }
-    return { rule: getAnalysisRule(settings), revision: settings.analysisRevision || 0, model: settings.model, language: settings.language || "auto" };
+    return { rule: getAnalysisRule(settings), revision: settings.analysisRevision || 0, model: settings.model, apiFormat: settings.apiFormat || DEFAULT_API_FORMAT, language: settings.language || "auto" };
   }
   if (type === "SAVE_RULE_CONFIG") {
     if (message.module === "observer") {
@@ -1326,7 +1291,7 @@ async function handle(message, sender) {
   if (type === "SAVE_MODEL_CONFIG" || type === "SAVE_KEY") {
     const previous = (await read()).settings;
     const next = updateSettings(previous, type === "SAVE_KEY" ? {} : {
-      endpoint: message.config?.endpoint, model: message.config?.model, customPrompt: message.config?.customPrompt,
+      apiFormat: message.config?.apiFormat, endpoint: message.config?.endpoint, model: message.config?.model, customPrompt: message.config?.customPrompt,
     });
     const entered = String(message.value || "").trim();
     const previousKey = await key();
@@ -1336,19 +1301,19 @@ async function handle(message, sender) {
     // Validate the actual choice schema using synthetic text, never a user's tweet.
     const root = { id: "100000", text: "请按时赴约。", hasMedia: false, incomplete: false };
     const reply = { id: "100001", parentId: root.id, text: "同意，守时是基本礼貌。", hasMedia: false, incomplete: false };
-    const answer = await askJev(buildRequest(root, reply, null, next.model, next.customPrompt, next.analysisRule), secret, undefined, next.endpoint);
+    const answer = await askJev(buildRequest(root, reply, null, next.model, next.customPrompt, next.analysisRule), secret, undefined, next.endpoint, next.apiFormat);
     try { parseDecision(answer, next, root, reply, null); }
     catch { throw new Error(t("ui_endpoint_did_not_return_a_valid_jev_result_settings_were")); }
     const changed = await change(d => {
       if ((d.settings.analysisRevision || 0) !== (previous.analysisRevision || 0)) throw new Error(t("ui_model_settings_changed_in_another_window_save_again"));
-      const changed = ["endpoint", "model", "customPrompt"].some(k => next[k] !== d.settings[k]) || secret !== previousKey;
-      if (["endpoint", "model"].some(k => next[k] !== d.settings[k])) invalidateObserverJobs(d);
+      const changed = ["apiFormat", "endpoint", "model", "customPrompt"].some(k => next[k] !== d.settings[k]) || secret !== previousKey;
+      if (["apiFormat", "endpoint", "model"].some(k => next[k] !== d.settings[k])) invalidateObserverJobs(d);
       if (changed) {
         d.settings.analysisRevision = (d.settings.analysisRevision || 0) + 1;
         for (const session of Object.values(d.sessions)) { session.results = {}; session.count = 0; }
       }
       // Merge only model fields: do not overwrite thresholds saved during the connection check.
-      for (const k of ["endpoint", "model", "customPrompt"]) d.settings[k] = next[k];
+      for (const k of ["apiFormat", "endpoint", "model", "customPrompt"]) d.settings[k] = next[k];
       d.modelError = "";
       return changed;
     }, { jevKey: secret });
@@ -1363,7 +1328,7 @@ async function handle(message, sender) {
     await change(d => {
       if (message.value?.filterRules !== undefined && message.filterSignature !== JSON.stringify(getFilterRules(d.settings))) throw new Error(t("ui_settings_changed_in_another_window_copy_your_draft_then_load"));
       const next = updateSettings(d.settings, message.value || {});
-      if (["endpoint", "model", "customPrompt"].some(k => next[k] !== d.settings[k])) throw new Error(t("ui_save_connection_details_in_model_settings"));
+      if (["apiFormat", "endpoint", "model", "customPrompt"].some(k => next[k] !== d.settings[k])) throw new Error(t("ui_save_connection_details_in_model_settings"));
       if (["high", "confidence", "skipFollowing"].some(key => next[key] !== d.settings[key])) {
         for (const s of Object.values(d.sessions)) { s.results = {}; s.count = 0; }
       }
@@ -1403,7 +1368,7 @@ async function handle(message, sender) {
       for (const j of d.jobs) if (j.kind === "block" && (j.status === "pending" || j.status === "running" && !j.submitted) && sameTarget(j.target, target)) {
         j.status = "cancelled"; const h = d.history.find(h => h.id === j.historyId); if (h) { h.status = "cancelled"; h.updated = Date.now(); }
       }
-      if (ui && message.undoId) { const h = d.history.find(h => h.id === message.undoId && sameTarget(h.target, target)); if (h && ["blocked", "submitted"].includes(h.status)) enqueueUnblock(d, h); }
+      if (ui && message.undoId) { const h = d.history.find(h => h.id === message.undoId && sameTarget(h.target, target)); if (h && h.owned && ["blocked", "submitted"].includes(h.status)) enqueueUnblock(d, h); }
     });
     const observed = await readObserverAll();
     const users = new Map(observed.filter(e => sameTarget(e, target)).map(e => [e.userKey, e]));
@@ -1562,7 +1527,7 @@ async function handle(message, sender) {
       observerSimulations.delete(observerUserKey(original.account, original.target.userId));
     }
     await change(d => {
-      const j = d.jobs.find(j => j.historyId === message.id && (j.status === "pending" || j.kind === "block" && j.status === "running")); if (!j) throw new Error(t("ui_action_already_started_submitted_requests_cannot_be_canceled"));
+      const j = d.jobs.findLast(j => j.historyId === message.id && (j.status === "pending" || j.kind === "block" && j.status === "running")); if (!j) throw new Error(t("ui_action_already_started_submitted_requests_cannot_be_canceled"));
       const h = d.history.find(h => h.id === message.id);
       if (j.kind === "block" && (h.observerOwner || h.nameOwner) && h.module === "stance") { h.stanceOwner = false; h.module = h.observerOwner ? "observer" : "name"; j.module = h.module; j.manual = false; return; }
       // A sent request cannot be recalled: queue an unblock after confirmed success.
@@ -1576,7 +1541,7 @@ async function handle(message, sender) {
   }
   if (type === "RETRY_JOB") {
     await change(d => {
-      const j = d.jobs.find(j => j.historyId === message.id && j.status === "failed"); if (!j) throw new Error(t("ui_verify_unknown_results_before_retrying"));
+      const j = d.jobs.findLast(j => j.historyId === message.id && j.status === "failed"); if (!j) throw new Error(t("ui_verify_unknown_results_before_retrying"));
       if (j.kind === "block" && j.transport === "worker" && j.submitted && !j.resultKnown) throw new Error(t("ui_verify_unknown_results_before_retrying"));
       const record = d.history.find(h => h.id === j.historyId);
       if (j.kind === "block" && j.observerAuthorizationRevoked && !record?.stanceOwner && !record?.nameOwner && !j.manual) throw new Error(t("ui_task_canceled"));
@@ -1592,7 +1557,7 @@ async function handle(message, sender) {
   if (type === "RECONCILE") {
     const db = await read(), h = db.history.find(h => h.id === message.id);
     if (!h || h.status !== "uncertain") throw new Error(t("ui_no_records_need_verification"));
-    const j = db.jobs.find(j => j.historyId === h.id && j.status === "uncertain");
+    const j = db.jobs.findLast(j => j.historyId === h.id && j.status === "uncertain");
     const tabId = await findActionTab({ ...j, kind: "unblock" });
     if (tabId === null) throw new Error(t("ui_open_x_signed_in_as_first", h.account));
     const r = await chrome.tabs.sendMessage(tabId, { type: "INSPECT_TARGET", account: h.account, target: h.target });

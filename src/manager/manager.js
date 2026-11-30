@@ -4,7 +4,7 @@ import { LEGAL_VERSION } from "../lib/legal.js";
 const { t, localizeDocument } = globalThis.BlockSBI18n;
 await globalThis.BlockSBI18n.ready;
 import { OBSERVER_PRESETS, normalizeObserverSettings } from "../lib/observer-core.js";
-import { DEFAULT_ENDPOINT, normalizeEndpoint, endpointPermission, matchingNameRules, updateSettings, getAnalysisRule, customRuleEnabled } from "../lib/core.js";
+import { DEFAULT_ENDPOINT, DEFAULT_API_FORMAT, OPENAI_DECISIONS_FORMAT, API_FORMATS, API_PRESETS, LEGACY_DEFAULT_MODELS, normalizeEndpoint, endpointPermission, matchingNameRules, updateSettings, customRuleEnabled } from "../lib/core.js";
 import { mountFilterEditor } from "./filter-editor.js";
 import { createSettingsDrafts } from "./drafts.js";
 import { mountDashboard } from "./dashboard.js";
@@ -21,6 +21,7 @@ function mountSettingsHelp() {
   const hide = () => { clearTimeout(hideTimer); active?.removeAttribute("aria-describedby"); active = null; panel.hidden = true; };
   const deferHide = () => { clearTimeout(hideTimer); hideTimer = setTimeout(hide, 180); };
   const show = control => {
+    if (!control.isConnected || control.offsetParent === null) return;
     clearTimeout(hideTimer); active?.removeAttribute("aria-describedby"); active = control;
     renderHelpText(panel, t(control.dataset.help)); panel.hidden = false; control.setAttribute("aria-describedby", panel.id);
     const r = control.getBoundingClientRect(); panel.style.left = `${Math.max(8, Math.min(r.left, innerWidth - panel.offsetWidth - 8))}px`;
@@ -34,7 +35,7 @@ function mountSettingsHelp() {
     control.dataset.i18nAriaLabel = "ui_setting_help"; control.setAttribute("aria-label", t("ui_setting_help")); wrapper.append(control);
     control.addEventListener("mouseenter", () => show(control)); control.addEventListener("mouseleave", deferHide);
     control.addEventListener("focus", () => show(control)); control.addEventListener("blur", deferHide);
-    control.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); show(control); });
+    control.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); if (active === control && !panel.hidden) hide(); else show(control); });
     control.addEventListener("keydown", e => { if (["Enter", " ", "Escape"].includes(e.key)) { e.preventDefault(); e.stopPropagation(); e.key === "Escape" ? hide() : show(control); } });
   }
   panel.addEventListener("mouseenter", () => clearTimeout(hideTimer)); panel.addEventListener("mouseleave", deferHide);
@@ -42,8 +43,9 @@ function mountSettingsHelp() {
   document.addEventListener("pointerdown", e => { if (!panel.contains(e.target) && !e.target.closest(".settings-help-button")) hide(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && active) { hide(); e.stopPropagation(); } });
   window.addEventListener("resize", hide); window.addEventListener("pagehide", hide);
+  return { hide };
 }
-mountSettingsHelp();
+const settingsHelp = mountSettingsHelp();
 
 /** Shared full-reply preview. Appended to body so cards cannot clip it; text is never HTML. */
 function mountReplyPreview() {
@@ -100,14 +102,15 @@ const replyPreview = mountReplyPreview();
   const expandedTasks = new Set(), taskLimits = new Map(), expandedObservers = new Set();
   let observerListSignature = "", nameLimit = 20, nameListSignature = "";
   let settingTab = "general", observerFilter = "all", observerLimit = 30, observerDirty = false, generalDirty = false;
-  let filter = "all", limit = 20, settingsDirty = false, settingsLoaded = false, modelDirty = false, modelLoaded = false, loading = false, reloadAgain = false, toastTimer, refreshTimer;
+  let filter = "all", limit = 20, settingsDirty = false, modelDirty = false, modelLoaded = false, loading = false, reloadAgain = false, toastTimer, refreshTimer;
   let account = params.get("account") || "";
   const drafts = createSettingsDrafts(localStorage, sharedOnly ? "blocksb.shared-settings-drafts.v1" : undefined);
-  let draftsRestored = false, seedLoaded = false, onboardingOpened = false;
+  let draftsRestored = false, modelDraftChecked = false, seedLoaded = false, onboardingOpened = false;
   const preferenceKey = sharedOnly ? "blocksb.shared-view.v1" : "blocksb.manager-view.v1";
   let remembered = {};
   try { remembered = JSON.parse(localStorage.getItem(preferenceKey) || "{}"); } catch { /* Preferences are optional. */ }
-  if (!params.has("tab") && ["dashboard", "observer", "history", "whitelist", "name-rules", "normal-accounts", "model", "settings"].includes(remembered?.tab)) currentTab = remembered.tab === "model" ? "settings" : remembered.tab;
+  if (!params.has("tab") && ["dashboard", "observer", "history", "whitelist", "name-rules", "normal-accounts", "model", "settings"].includes(remembered?.tab)) currentTab = remembered.tab;
+  if (sharedOnly && !["settings", "model"].includes(currentTab)) currentTab = "settings";
   if (params.has("seed")) currentTab = "name-rules";
   const rememberView = () => { try { localStorage.setItem(preferenceKey, JSON.stringify({ tab: currentTab, section: settingTab })); } catch { /* Navigation still works without storage. */ } };
   let loadedView = "", localizedLocale = "", historySignature = "", whitelistSignature = "", whiteLimit = 50;
@@ -135,6 +138,7 @@ const replyPreview = mountReplyPreview();
   }
   function tab(value) {
     const changedView = currentTab !== value;
+    settingsHelp.hide();
     replyPreview.hide();
     currentTab = value;
     if (value !== "name-rules") document.body.classList.remove("filter-editing");
@@ -151,6 +155,7 @@ const replyPreview = mountReplyPreview();
   document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => tab(b.dataset.tab); });
   function settingsTab(value) {
     if (sharedOnly) value = "general";
+    settingsHelp.hide();
     const changedSection = settingTab !== value;
     settingTab = value;
     rememberView();
@@ -162,17 +167,17 @@ const replyPreview = mountReplyPreview();
   }
   document.querySelectorAll("[data-setting-tab]").forEach(button => { button.onclick = () => settingsTab(button.dataset.settingTab); });
   $("connect-now").onclick = () => { tab("settings"); settingsTab("general"); };
-  const guide = mountGuide({ t, getSettings: () => state?.settings,
+  const guide = mountGuide({ t, getSettings: () => state?.settings, showBanner: !sharedOnly,
     onAccept: async () => {
       const receipt = await send("LEGAL_ACCEPT", { version: LEGAL_VERSION, accepted: true });
       state.settings.legalAcceptance = receipt; state.settings.needsOnboarding = false;
     },
-    onConnect: async ({ key: secret, endpoint, model }) => {
-      const next = updateSettings(state.settings, { endpoint, model });
+    onConnect: async ({ key: secret, apiFormat, endpoint, model }) => {
+      const next = updateSettings(state.settings, { apiFormat, endpoint, model });
       const permission = chrome.permissions.request({ origins: [endpointPermission(next.endpoint)] });
       if (!await permission) throw new Error(t("ui_access_to_this_api_endpoint_was_not_granted_settings_were"));
-      await send("SAVE_MODEL_CONFIG", { value: secret, config: { endpoint: next.endpoint, model: next.model } });
-      modelLoaded = false; await refresh();
+      await send("SAVE_MODEL_CONFIG", { value: secret, config: { apiFormat: next.apiFormat, endpoint: next.endpoint, model: next.model } });
+      clearModelDraft(); modelDirty = false; modelLoaded = false; $("discard-model").hidden = true; setModelFeedback(""); await refresh();
     },
     onSave: async value => {
       const high = state.presets[value.preset]?.high ?? state.settings.high;
@@ -183,7 +188,7 @@ const replyPreview = mountReplyPreview();
       for (const radio of document.querySelectorAll('[name="animation-effect"]')) radio.checked = radio.value === value.animationEffect;
       if (generalDirty) drafts.capture("general", $("general-form"));
       for (const group of ["support", "observer"]) { drafts.clear(group); $("discard-" + group).hidden = true; }
-      settingsDirty = false; observerDirty = false; settingsLoaded = false;
+      settingsDirty = false; observerDirty = false;
       await refresh(); toast(t("ui_saved"));
     }
   });
@@ -195,17 +200,17 @@ const replyPreview = mountReplyPreview();
   });
   $("history-settings-link").onclick = () => { tab("settings"); settingsTab("support"); };
   $("observer-settings-top").onclick = () => { tab("settings"); settingsTab("observer"); };
-  $("manage-name-rules").onclick = () => tab("name-rules");
-  $("name-back").onclick = () => { tab("settings"); settingsTab("general"); };
   const updateFilterEditor = mountFilterEditor(send, toast, refresh);
   const updateSubscriptions = mountSubscriptions({ send, refresh, toast });
   let selectedFilter = "";
   $("filter-history-select").onchange = () => { selectedFilter = $("filter-history-select").value; nameListSignature = ""; renderNameRules(); };
+  const filterUndoable = () => state?.history.filter(h => selectedFilter && h.nameRuleIds?.includes(selectedFilter) && h.nameOwner && !h.nameRuleWithdrawn
+    && (["pending", "running", "failed"].includes(h.status) || h.owned && ["submitted", "blocked", "undo_failed"].includes(h.status))) || [];
   $("filter-undo-all").onclick = () => run($("filter-undo-all"), async () => {
-    const records = state.history.filter(h => selectedFilter && h.nameRuleIds?.includes(selectedFilter) && h.nameOwner && !h.nameRuleWithdrawn
-      && ["pending", "running", "submitted", "blocked", "undo_failed", "failed"].includes(h.status));
-    for (const h of records) await send("UNDO", { id: h.id, module: "name", ruleId: selectedFilter });
-    await refresh();
+    const records = filterUndoable();
+    if (!records.length) return;
+    try { for (const h of records) await send("UNDO", { id: h.id, module: "name", ruleId: selectedFilter }); }
+    finally { await refresh(); }
   });
   $("name-more").onclick = () => { nameLimit += 20; renderNameRules(); };
   function renderNameRules() {
@@ -224,7 +229,7 @@ const replyPreview = mountReplyPreview();
       selector.value = selectedFilter;
       if (selector.value !== selectedFilter) { selectedFilter = ""; selector.value = ""; }
     }
-    $("filter-undo-all").disabled = !selectedFilter;
+    $("filter-undo-all").disabled = !filterUndoable().length;
     const all = state.history.filter(h => h.nameRuleIds?.length && (!selectedFilter || h.nameRuleIds.includes(selectedFilter))), visible = all.slice(0, nameLimit);
     const maskEvents = (state.filterEvents || []).filter(e => e.action === "mask" && (!selectedFilter || e.ruleIds.includes(selectedFilter)));
     $("name-more").hidden = all.length <= nameLimit && maskEvents.length <= nameLimit;
@@ -255,7 +260,6 @@ const replyPreview = mountReplyPreview();
   }
   $("manage-white").onclick = () => tab("whitelist");
   $("white-back").onclick = () => { tab("settings"); settingsTab("general"); };
-  $("observer-settings-link").onclick = () => { tab("settings"); settingsTab("observer"); };
   $("observer-search").oninput = () => { observerLimit = 30; renderObservers(); };
   $("observer-more").onclick = () => { observerLimit += 30; renderObservers(); };
   document.querySelectorAll("[data-observer-filter]").forEach(button => { button.onclick = () => {
@@ -267,7 +271,8 @@ const replyPreview = mountReplyPreview();
     finally { await refresh(); if (!observerDirty) $("observer-enabled").checked = !!state.settings.observer.enabled; }
   });
   function toggleModel(open = currentTab !== "model") {
-    if (open) { tab("model"); window.scrollTo(0, 0); $("api-key").focus(); }
+    settingsHelp.hide();
+    if (open) { if (!modelDirty) setModelFeedback(""); tab("model"); window.scrollTo(0, 0); $("api-key").focus(); }
     else { tab("settings"); settingsTab("general"); }
   }
   $("model-back").onclick = $("model-cancel").onclick = () => toggleModel(false);
@@ -361,11 +366,7 @@ const replyPreview = mountReplyPreview();
   }
   function renderHistory() {
     if (!state || currentTab !== "history" || loadedView !== "history") return;
-    const rows = state.history.filter(h => stanceHistory(h) && (!account || h.account === account)), groups = historyTasks();
-
-    setLabel("stat-blocked", String(rows.filter(h => ["blocked", "submitted"].includes(h.status)).length));
-    setLabel("stat-pending", String(rows.filter(pending).length));
-    setLabel("stat-review", String(rows.filter(failed).length));
+    const groups = historyTasks();
     const query = $("history-search").value.trim().toLowerCase();
     const selected = groups.map(group => {
       const rootMatch = [group.root.text, group.root.handle, group.root.name, group.account].join(" ").toLowerCase().includes(query);
@@ -375,7 +376,6 @@ const replyPreview = mountReplyPreview();
     $("show-more").hidden = selected.length <= limit;
     if (historySignature === signature) return; historySignature = signature;
     const list = $("history-list"); list.replaceChildren();
-    $("session-list").replaceChildren();
     for (const group of selected.slice(0, limit)) {
       const card = el("section", "task-card");
       const head = el("div", "task-heading");
@@ -420,7 +420,6 @@ const replyPreview = mountReplyPreview();
     const done = row => ["submitted", "blocked", "preexisting"].includes(row.status);
     const queued = row => ["pending", "running", "undo_pending", "undo_running"].includes(row.status);
     $("observer-quick-enable").checked = !!config.enabled;
-    const dailyUsed = typeof state.observer?.dailyUsed === "number" ? state.observer.dailyUsed : 0;
     const status = !config.enabled ? "off" : state.settings.paused ? "paused" : !state.settings.configured ? "unconfigured" : state.modelError || state.queueError || state.queueNotice ? "error" : state.settings.debugDryRun ? "debug" : "active";
     setLabel("observer-state", t(`ui_observer_state_${status}`));
     const statusAction = $("observer-status-action"); statusAction.replaceChildren();
@@ -500,7 +499,11 @@ const replyPreview = mountReplyPreview();
         if (row.error) card.append(el("p", "record-error", row.error));
         const canUndo = row.owned && ["submitted", "blocked", "undo_failed"].includes(row.status);
         const canCancel = ["pending", "running"].includes(row.status);
-        if (row.historyId && (canUndo || canCancel)) footer.append(actionButton(canUndo ? t("ui_unblock") : t("ui_cancel_task"), async () => {
+        if (row.historyId && canUndo) footer.append(actionButton(t("ui_unblock"), () => {
+          const record = state.history.find(item => item.id === row.historyId) || { id: row.historyId, account: row.account, target: { handle: row.handle, userId: row.userId, name: row.name }, verification: "http-only" };
+          undo(record, "observer");
+        }));
+        else if (row.historyId && canCancel) footer.append(actionButton(t("ui_cancel_task"), async () => {
           await send("UNDO", { id: row.historyId, module: "observer", account: row.account, userId: row.userId }); await refresh();
         }));
         else if (row.historyId && row.status === "failed") footer.append(actionButton(t("ui_retry"), async () => {
@@ -578,39 +581,186 @@ const replyPreview = mountReplyPreview();
     const input = el("input"); input.value = w.note || ""; input.maxLength = 100; input.setAttribute("aria-label", t("ui_note"));
     modal(t("ui_note_for", w.handle), input, async () => { await send("WHITELIST_ADD", { ...w, note: input.value }); await refresh(); }, t("ui_save"));
   }
-  $("whitelist-form").onsubmit = e => { e.preventDefault(); run(e.submitter, async () => { await send("WHITELIST_ADD", { handle: $("white-handle").value, note: $("white-note").value }); e.target.reset(); await refresh(); toast(t("ui_added_to_allowlist")); }); };
+  const submitButton = event => event.submitter || event.target.querySelector('[type="submit"]');
+  const whiteDraftKey = "blocksb.whitelist-draft.v1";
+  try {
+    const savedWhite = JSON.parse(localStorage.getItem(whiteDraftKey) || "null");
+    if (typeof savedWhite?.handle === "string") $("white-handle").value = savedWhite.handle.slice(0, 120);
+    if (typeof savedWhite?.note === "string") $("white-note").value = savedWhite.note.slice(0, 100);
+  } catch { /* Drafts are optional. */ }
+  const saveWhiteDraft = () => {
+    const handle = $("white-handle").value, note = $("white-note").value;
+    try {
+      if (!handle && !note) localStorage.removeItem(whiteDraftKey);
+      else localStorage.setItem(whiteDraftKey, JSON.stringify({ handle: handle.slice(0, 120), note: note.slice(0, 100) }));
+    } catch { /* Drafts are optional. */ }
+  };
+  $("whitelist-form").oninput = saveWhiteDraft;
+  $("whitelist-form").onsubmit = e => { e.preventDefault(); run(submitButton(e), async () => { await send("WHITELIST_ADD", { handle: $("white-handle").value, note: $("white-note").value }); e.target.reset(); try { localStorage.removeItem(whiteDraftKey); } catch { /* Drafts are optional. */ } await refresh(); toast(t("ui_added_to_allowlist")); }); };
+  const modelDraftKey = "blocksb.model-draft.v1";
+  const modelKeyDraftStorageKey = "blocksb.model-key-draft.v1";
+  const MODEL_KEY_DRAFT_TTL = 30 * 60 * 1000;
+  let activeApiFormat = DEFAULT_API_FORMAT, formatInputs = {};
+  const selectedApiFormat = () => document.querySelector('[name="api-format"]:checked')?.value || DEFAULT_API_FORMAT;
+  const apiFormatLabel = format => t(format === OPENAI_DECISIONS_FORMAT ? "ui_api_format_openai_decisions" : "ui_api_format_jev");
+  function setModelFeedback(message = "", tone = "") {
+    setLabel("model-feedback", message);
+    const feedback = $("model-feedback");
+    if (tone) feedback.dataset.tone = tone;
+    else delete feedback.dataset.tone;
+  }
+  function syncApiPlaceholders(format = selectedApiFormat()) {
+    const preset = API_PRESETS[format] || API_PRESETS[DEFAULT_API_FORMAT];
+    $("api-endpoint").placeholder = preset.endpoint;
+    $("model").placeholder = preset.model;
+  }
+  function resolvedSavedModel(settings = state?.settings) {
+    const format = settings?.apiFormat || DEFAULT_API_FORMAT;
+    const preset = API_PRESETS[format] || API_PRESETS[DEFAULT_API_FORMAT];
+    const endpoint = settings?.endpoint || preset.endpoint;
+    const model = settings?.model || preset.model;
+    if (!settings?.configured && endpoint === DEFAULT_ENDPOINT && LEGACY_DEFAULT_MODELS.includes(model)) return { format, endpoint, model: preset.model };
+    return { format, endpoint, model };
+  }
+  function saveModelSessionKey(value) {
+    try {
+      const api = globalThis.chrome?.storage?.session;
+      if (!api) return;
+      if (value) void api.set({ [modelKeyDraftStorageKey]: { value: String(value).slice(0, 500), updatedAt: Date.now() } }).catch(() => {});
+      else void api.remove(modelKeyDraftStorageKey).catch(() => {});
+    } catch { /* Session draft storage is optional. */ }
+  }
+  function saveModelDraft() {
+    formatInputs[activeApiFormat] = { endpoint: $("api-endpoint").value.slice(0, 2048), model: $("model").value.slice(0, 100) };
+    saveModelSessionKey($("api-key").value);
+    try {
+      localStorage.setItem(modelDraftKey, JSON.stringify({ apiFormat: activeApiFormat, endpoint: $("api-endpoint").value.slice(0, 2048), model: $("model").value.slice(0, 100), formatInputs }));
+      return true;
+    } catch { return false; }
+  }
+  function clearModelDraft() {
+    formatInputs = {};
+    try { localStorage.removeItem(modelDraftKey); } catch { /* Storage unavailable. */ }
+    saveModelSessionKey("");
+  }
+  function isModelEqualToSaved() {
+    if (!state?.settings) return false;
+    const saved = resolvedSavedModel(state.settings);
+    return selectedApiFormat() === saved.format && $("api-endpoint").value === saved.endpoint && $("model").value === saved.model && !$("api-key").value;
+  }
+  function markModelDraft() {
+    formatInputs[activeApiFormat] = { endpoint: $("api-endpoint").value.slice(0, 2048), model: $("model").value.slice(0, 100) };
+    if (isModelEqualToSaved()) {
+      clearModelDraft(); modelDirty = false; $("discard-model").hidden = true; setModelFeedback(""); updateKeyRequirement(); return;
+    }
+    modelDirty = true; $("discard-model").hidden = false;
+    setModelFeedback(t(saveModelDraft() ? "ui_draft_retained" : "ui_model_memory_draft"), "draft");
+    updateKeyRequirement();
+  }
+  function restoreModelLocalDraft() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(modelDraftKey) || "null");
+      if (!saved || !API_FORMATS.includes(saved.apiFormat) || typeof saved.endpoint !== "string" || saved.endpoint.length > 2048 || typeof saved.model !== "string" || saved.model.length > 100) return false;
+      const formatRadio = document.querySelector(`[name="api-format"][value="${saved.apiFormat}"]`);
+      if (formatRadio) formatRadio.checked = true;
+      activeApiFormat = saved.apiFormat;
+      formatInputs = {};
+      if (saved.formatInputs && typeof saved.formatInputs === "object") {
+        for (const [k, v] of Object.entries(saved.formatInputs)) if (API_FORMATS.includes(k) && typeof v?.endpoint === "string" && typeof v?.model === "string") {
+          formatInputs[k] = { endpoint: v.endpoint.slice(0, 2048), model: v.model.slice(0, 100) };
+        }
+      }
+      $("api-endpoint").value = saved.endpoint;
+      $("model").value = saved.model;
+      syncApiPlaceholders(activeApiFormat);
+      modelDirty = true; modelLoaded = true; $("discard-model").hidden = false;
+      setModelFeedback(t("ui_draft_retained"), "draft");
+      return true;
+    } catch { return false; }
+  }
+  async function restoreModelSessionKey() {
+    try {
+      const result = await globalThis.chrome?.storage?.session?.get?.(modelKeyDraftStorageKey);
+      const savedKey = result?.[modelKeyDraftStorageKey];
+      if (!savedKey || typeof savedKey.value !== "string" || Date.now() - savedKey.updatedAt > MODEL_KEY_DRAFT_TTL) {
+        if (savedKey) saveModelSessionKey("");
+        return;
+      }
+      if (!$("api-key").value) {
+        $("api-key").value = savedKey.value.slice(0, 500);
+        modelDirty = true; $("discard-model").hidden = false;
+        setModelFeedback(t("ui_draft_retained"), "draft");
+        updateKeyRequirement();
+      }
+    } catch { /* Session draft storage is optional. */ }
+  }
   function updateKeyRequirement() {
     let changedOrigin = false;
     try { changedOrigin = new URL(normalizeEndpoint($("api-endpoint").value)).origin !== new URL(state.settings.endpoint || DEFAULT_ENDPOINT).origin; } catch { /* Form/backend validation reports invalid endpoints. */ }
     $("api-key").required = !state?.settings.configured || changedOrigin;
     $("api-key").placeholder = changedOrigin ? t("ui_enter_this_service_s_api_key") : state?.settings.configured ? t("ui_leave_blank_to_keep_the_saved_key") : t("ui_enter_api_key");
   }
-  $("key-form").oninput = () => { modelDirty = true; $("discard-model").hidden = false; setLabel("model-feedback", t("ui_model_memory_draft")); updateKeyRequirement(); };
+  document.querySelectorAll('[name="api-format"]').forEach(radio => {
+    radio.addEventListener("change", () => {
+      formatInputs[activeApiFormat] = { endpoint: $("api-endpoint").value.slice(0, 2048), model: $("model").value.slice(0, 100) };
+      const format = selectedApiFormat(), preset = API_PRESETS[format] || API_PRESETS[DEFAULT_API_FORMAT];
+      activeApiFormat = format;
+      const saved = state?.settings ? resolvedSavedModel(state.settings) : null;
+      const rememberedFormat = formatInputs[format];
+      if (rememberedFormat) {
+        $("api-endpoint").value = rememberedFormat.endpoint;
+        $("model").value = rememberedFormat.model;
+      } else if (state?.settings?.configured && saved?.format === format) {
+        $("api-endpoint").value = saved.endpoint;
+        $("model").value = saved.model;
+      } else {
+        $("api-endpoint").value = preset.endpoint;
+        $("model").value = preset.model;
+      }
+      syncApiPlaceholders(format);
+      markModelDraft();
+    });
+  });
+  $("key-form").oninput = () => markModelDraft();
   $("discard-model").onclick = () => {
-    $("api-key").value = ""; $("api-key").type = "password";
+    $("api-key").value = ""; $("api-key").type = "password"; setLabel("reveal-key", t("ui_show"));
+    clearModelDraft();
     modelDirty = false; modelLoaded = false; $("discard-model").hidden = true;
-    setLabel("model-feedback", ""); void refresh();
+    setModelFeedback(""); void refresh();
   };
   $("edit-rules").onclick = () => run($("edit-rules"), () => send("OPEN_RULE_EDITOR"));
   $("key-form").onsubmit = e => { e.preventDefault(); run($("save-key"), async () => {
-    const next = updateSettings(state.settings, { endpoint: $("api-endpoint").value, model: $("model").value });
-    const config = { endpoint: next.endpoint, model: next.model };
+    const next = updateSettings(state.settings, { apiFormat: selectedApiFormat(), endpoint: $("api-endpoint").value, model: $("model").value });
+    const config = { apiFormat: next.apiFormat, endpoint: next.endpoint, model: next.model };
     const secret = $("api-key").value;
     // Request only the chosen host, directly within this user gesture (before any await).
     const permission = chrome.permissions.request({ origins: [endpointPermission(config.endpoint)] });
     setLabel("save-key", t("ui_connecting"));
-    const fields = [...$("key-form").querySelectorAll("input, textarea, button")].filter(n => n.id !== "save-key");
+    setModelFeedback(t("ui_connecting"), "pending");
+    const fields = [...$("key-form").querySelectorAll("input, textarea, button"), $("model-back")].filter(n => n && n.id !== "save-key");
     fields.forEach(n => { n.disabled = true; });
     try {
       if (!await permission) throw new Error(t("ui_access_to_this_api_endpoint_was_not_granted_settings_were"));
       await send("SAVE_MODEL_CONFIG", { value: secret, config });
       $("api-key").value = ""; $("api-key").type = "password"; setLabel("reveal-key", t("ui_show"));
-      modelDirty = false; modelLoaded = false; toggleModel(false); await refresh(); setLabel("model-feedback", t("ui_saved_and_connected")); toast(t("ui_saved_and_connected"));
+      clearModelDraft();
+      modelDirty = false; modelLoaded = false;
+      if (currentTab === "model") toggleModel(false);
+      await refresh(); setModelFeedback(t("ui_saved_and_connected"), "ok"); toast(t("ui_saved_and_connected"));
       $("discard-model").hidden = true;
+    } catch (error) {
+      setModelFeedback(error.message, "error");
+      throw error;
     } finally { fields.forEach(n => { n.disabled = false; }); setLabel("save-key", t("ui_save_and_connect")); }
   }); };
   $("reveal-key").onclick = () => { const reveal = $("api-key").type === "password"; $("api-key").type = reveal ? "text" : "password"; setLabel("reveal-key", reveal ? t("ui_hide") : t("ui_show")); };
-  $("remove-key").onclick = () => modal(t("ui_remove_jev_api_key"), t("ui_new_analysis_will_stop_block_history_and_the_allowlist_will"), async () => { await send("REMOVE_KEY"); await refresh(); }, t("ui_remove_key"));
+  $("remove-key").onclick = () => modal(t("ui_remove_jev_api_key"), t("ui_new_analysis_will_stop_block_history_and_the_allowlist_will"), async () => {
+    await send("REMOVE_KEY");
+    $("api-key").value = ""; $("api-key").type = "password"; setLabel("reveal-key", t("ui_show"));
+    clearModelDraft();
+    modelDirty = false; modelLoaded = false; $("discard-model").hidden = true; setModelFeedback("");
+    await refresh(); toast(t("ui_not_connected"));
+  }, t("ui_remove_key"));
   const draftGroups = { general: ["general-form", "general-feedback"], support: ["settings-form", "settings-feedback"], observer: ["observer-form", "observer-feedback"] };
   function markDraft(group) {
     if (group === "general") generalDirty = true;
@@ -622,9 +772,12 @@ const replyPreview = mountReplyPreview();
     setLabel(feedbackId, t(drafts.capture(group, $(formId)) ? "ui_draft_retained" : "ui_unsaved_changes"));
     $("discard-" + group).hidden = false;
     if (group === "observer") updateObserverMode();
-    schedulePreview(group);
   }
   for (const [group, [formId, feedbackId]] of Object.entries(draftGroups)) {
+    $(formId).addEventListener("invalid", event => {
+      let parent = event.target.parentElement;
+      while (parent && parent !== $(formId)) { if (parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; }
+    }, true);
     $(formId).addEventListener("input", event => { if (!event.target.classList.contains("percent-input")) markDraft(group); });
     // Radio onchange applies its preset after input bubbles. Capture the resulting values too.
     $(formId).addEventListener("change", event => { if (!event.target.classList.contains("percent-input")) markDraft(group); });
@@ -634,7 +787,7 @@ const replyPreview = mountReplyPreview();
       if (group === "support") settingsDirty = false;
       if (group === "observer") observerDirty = false;
       $("discard-" + group).hidden = true; setLabel(feedbackId, "");
-      void refresh().then(() => schedulePreview(group));
+      void refresh();
     };
   }
   function updateMaskRange() {
@@ -643,7 +796,6 @@ const replyPreview = mountReplyPreview();
     $("maskThreshold").value = Math.min(Number($("maskThreshold").value), high - 1);
     $("maskUpper").min = 0;
     $("maskUpper").value = high;
-    setLabel("maskThreshold-out", `${$("maskThreshold").value}%`);
     $("maskThreshold").disabled = $("maskUpper").disabled = !$("mask-enabled").checked;
     setLabel("mask-range", `${$("maskThreshold").value}%–${high}%`);
     for (const key of ["high", "confidence"]) $(key).style.setProperty("--range-value", `${($(key).value - $(key).min) / ($(key).max - $(key).min) * 100}%`);
@@ -654,14 +806,14 @@ const replyPreview = mountReplyPreview();
     $("high").value = Math.max(1, Number($("maskThreshold").value) + 1, Number($("maskUpper").value)); setLabel("high-out", `${$("high").value}%`);
     document.querySelector('[name="preset"][value="custom"]').checked = true; updateMaskRange();
   };
-  for (const key of ["high", "confidence", "maskThreshold"]) $(key).oninput = () => { $(key + "-out").textContent = `${$(key).value}%`; if (key !== "maskThreshold") document.querySelector('[name="preset"][value="custom"]').checked = true; updateMaskRange(); };
+  for (const key of ["high", "confidence", "maskThreshold"]) $(key).oninput = () => { if (key !== "maskThreshold") { $(key + "-out").textContent = `${$(key).value}%`; document.querySelector('[name="preset"][value="custom"]').checked = true; } updateMaskRange(); };
   document.querySelectorAll('[name="preset"]').forEach(input => { input.onchange = () => { const p = state.presets[input.value]; if (p) for (const key of ["high", "confidence"]) { $(key).value = Math.round(p[key] * 100); $(key + "-out").textContent = `${$(key).value}%`; } updateMaskRange(); }; });
-  $("settings-form").onsubmit = e => { e.preventDefault(); run(e.submitter, async () => {
+  $("settings-form").onsubmit = e => { e.preventDefault(); run(submitButton(e), async () => {
     await send("SAVE_SETTINGS", { value: collectStance() });
     drafts.clear("support"); $("discard-support").hidden = true;
-    settingsDirty = false; settingsLoaded = false; await refresh(); setLabel("settings-feedback", t("ui_saved"));
+    settingsDirty = false; await refresh(); setLabel("settings-feedback", t("ui_saved"));
   }); };
-  $("general-form").onsubmit = e => { e.preventDefault(); run(e.submitter, async () => {
+  $("general-form").onsubmit = e => { e.preventDefault(); run(submitButton(e), async () => {
     await send("SAVE_SETTINGS", { value: sharedOnly ? { cacheLimit: Number($("cache-limit").value) } : { language: $("language").value, blockHiddenText: $("block-hidden-text").checked, cacheLimit: Number($("cache-limit").value), animation: true, animationEffect: document.querySelector('[name="animation-effect"]:checked').value, reducedMotion: $("reduced-motion").checked } });
     drafts.clear("general"); $("discard-general").hidden = true;
     generalDirty = false; await refresh(); setLabel("general-feedback", t("ui_saved"));
@@ -717,41 +869,21 @@ const replyPreview = mountReplyPreview();
     for (const key of ["skipFollowing", "showMarkers", "mask"]) value[key] = $("observer-" + key).checked;
     normalizeObserverSettings(value, state.settings.observer); return value;
   }
-  $("observer-form").onsubmit = e => { e.preventDefault(); run(e.submitter, async () => {
+  $("observer-form").onsubmit = e => { e.preventDefault(); run(submitButton(e), async () => {
     await send("SAVE_SETTINGS", { value: { observer: collectObserver() } });
     drafts.clear("observer"); $("discard-observer").hidden = true;
     observerDirty = false; await refresh(); setLabel("observer-feedback", t("ui_saved"));
   }); };
-  /** Collect only stance policy fields; previews cannot save configuration or start analysis. */
+  /** Collect only stance policy fields. */
   function collectStance() {
     return { preset: document.querySelector('[name="preset"]:checked').value, high: Number($("high").value) / 100, confidence: Number($("confidence").value) / 100, skipFollowing: $("skip-following").checked, maskEnabled: $("mask-enabled").checked, maskThreshold: Number($("maskThreshold").value) / 100, autoLoadDefault: $("auto-load-default").checked };
   }
-  const previewTimers = {}, previewVersions = {};
-  function schedulePreview(group) {
-    if (group !== "support") return;
-    clearTimeout(previewTimers[group]);
-    const version = previewVersions[group] = (previewVersions[group] || 0) + 1;
-    if (!$(group + "-effect").open) return;
-    setLabel(group + "-effect-result", t("ui_effect_loading"));
-    previewTimers[group] = setTimeout(async () => {
-      try {
-        const form = $(draftGroups[group][0]);
-        if (!form.checkValidity()) { setLabel(group + "-effect-result", t("ui_effect_invalid")); return; }
-        const result = await send("SETTINGS_EFFECT_PREVIEW", { module: group === "support" ? "stance" : "observer", value: group === "support" ? collectStance() : collectObserver() });
-        if (previewVersions[group] !== version) return;
-        setLabel(group + "-effect-result", result.available
-          ? t(group === "observer" ? "ui_effect_observer_counts" : "ui_effect_counts", result.total, result.matched, result.blocked, result.masked, result.changed)
-          : t(result.reason === "stale-draft" ? "ui_effect_stale" : "ui_effect_unavailable"));
-      } catch (error) { if (previewVersions[group] === version) setLabel(group + "-effect-result", error.message); }
-    }, 250);
-  }
-  for (const group of ["support"]) $(group + "-effect").ontoggle = () => schedulePreview(group);
   // Percentage entry is staged separately: Enter commits, Escape restores, blur cancels.
   for (const id of ["high", "confidence", "observer-threshold", "observer-confidence", "observer-reviewThreshold", "observer-reviewConfidence"]) {
     const output = $(id + "-out"), input = document.createElement("input");
     input.type = "number"; input.min = "1"; input.max = "100"; input.step = "1"; input.className = "percent-input"; input.hidden = true;
-    input.setAttribute("aria-label", t("ui_percent_input")); output.after(input);
-    output.tabIndex = 0; output.setAttribute("role", "button"); output.title = t("ui_percent_edit");
+    input.dataset.i18nAriaLabel = "ui_percent_input"; input.setAttribute("aria-label", t("ui_percent_input")); output.after(input);
+    output.tabIndex = 0; output.setAttribute("role", "button"); output.dataset.i18nTitle = "ui_percent_edit"; output.title = t("ui_percent_edit");
     const close = () => { input.value = $(id).value; input.hidden = true; output.hidden = false; };
     const open = () => { input.value = $(id).value; input.setCustomValidity(""); output.hidden = true; input.hidden = false; input.focus(); input.select(); };
     output.onclick = open;
@@ -833,7 +965,8 @@ const replyPreview = mountReplyPreview();
       if (loadedView !== currentTab) reloadAgain = true;
       await globalThis.BlockSBI18n.setLanguage(state.settings.language || "auto");
       $("observer-modes-help").href = `modes.html?language=${encodeURIComponent(state.settings.language || "auto")}`;
-      if (localizedLocale !== globalThis.BlockSBI18n.locale) {
+      const localeChanged = localizedLocale !== globalThis.BlockSBI18n.locale;
+      if (localeChanged) {
         localizeDocument(document); localizedLocale = globalThis.BlockSBI18n.locale;
         if (normalLoaded && !normalFlight) renderNormalAccounts();
       }
@@ -842,31 +975,46 @@ const replyPreview = mountReplyPreview();
       $("custom-filters-enabled").title = t("ui_custom_filters_toggle_help");
       if (currentTab === "name-rules") updateSubscriptions(state.filterSubscriptions || []);
       setLabel("white-count", String(state.whitelist.length));
-      setLabel("name-rules-summary", t("ui_name_rules_count", (state.settings.filterRules || []).filter(r => r.enabled).length));
       // Draft values survive locale changes; their status text should follow the new locale.
-      for (const [id, dirty] of [["settings-feedback", settingsDirty], ["general-feedback", generalDirty], ["observer-feedback", observerDirty], ["model-feedback", modelDirty]]) {
-        if (dirty) $(id).textContent = t(id === "model-feedback" ? "ui_model_memory_draft" : "ui_draft_retained");
+      if (localeChanged) for (const [id, dirty] of [["settings-feedback", settingsDirty], ["general-feedback", generalDirty], ["observer-feedback", observerDirty], ["model-feedback", modelDirty]]) {
+        if (dirty) {
+          if (id === "model-feedback") setModelFeedback(t("ui_draft_retained"), "draft");
+          else $(id).textContent = t("ui_draft_retained");
+        }
       }
       setLabel("reveal-key", $("api-key").type === "password" ? t("ui_show") : t("ui_hide"));
-      if (previousRevision !== state.settings.analysisRevision) modelLoaded = false;
+      if (previousRevision !== state.settings.analysisRevision && !modelDirty) modelLoaded = false;
       setLabel("global-pause", state.settings.paused ? t("resume") : t("pause"));
       $("global-pause").title = t("ui_pause_scope");
       $("service-settings").hidden = !state.modelError;
       $("onboarding").hidden = state.settings.configured || ["settings", "name-rules", "normal-accounts", "model"].includes(currentTab);
       $("service-error").hidden = !(state.queueError || state.queueNotice || state.modelError);
       setLabel("service-error-text", [state.modelError, state.queueError, state.queueNotice].filter(Boolean).map(value => String(value)).join(" "));
-      setLabel("connection-model", state.settings.model || "Jev");
-      setLabel("key-status", state.settings.configured ? t("ui_observer_connected") : t("ui_not_connected"));
-      $("key-status").className = `status ${state.settings.configured ? "connected" : ""}`;
+      const savedFormat = state.settings.apiFormat || DEFAULT_API_FORMAT;
+      const savedDisplay = resolvedSavedModel(state.settings);
+      setLabel("connection-model", `${apiFormatLabel(savedFormat)} · ${savedDisplay.model}`);
+      const statusLabel = state.settings.configured ? t("ui_observer_connected") : t("ui_not_connected");
+      const statusClass = `status ${state.settings.configured ? "connected" : ""}`;
+      setLabel("key-status", statusLabel); $("key-status").className = statusClass;
+      setLabel("model-status", statusLabel); $("model-status").className = statusClass;
       $("remove-key").hidden = !state.settings.configured;
       setLabel("key-mask", state.settings.configured ? "••••••••••••••••" : "—");
+      if (!modelDraftChecked) {
+        modelDraftChecked = true;
+        restoreModelLocalDraft();
+        void restoreModelSessionKey();
+      }
       if (!modelLoaded && !modelDirty) {
-        $("api-endpoint").value = state.settings.endpoint || DEFAULT_ENDPOINT;
-        $("model").value = state.settings.model;
+        const formatRadio = document.querySelector(`[name="api-format"][value="${savedDisplay.format}"]`);
+        if (formatRadio) formatRadio.checked = true;
+        activeApiFormat = savedDisplay.format;
+        $("api-endpoint").value = savedDisplay.endpoint;
+        $("model").value = savedDisplay.model;
+        formatInputs[savedDisplay.format] = { endpoint: savedDisplay.endpoint, model: savedDisplay.model };
+        syncApiPlaceholders(savedDisplay.format);
         modelLoaded = true;
       }
-      const rule = getAnalysisRule(state.settings), probabilityLabel = customRuleEnabled(state.settings) ? t("match_probability") : t("support_probability");
-      setLabel("rule-summary", t("ui_options_blocking_options", rule.options.length, rule.options.filter(o => o.block).length));
+      const probabilityLabel = customRuleEnabled(state.settings) ? t("match_probability") : t("support_probability");
       document.querySelectorAll(".probability-label").forEach(n => setNodeText(n, probabilityLabel));
       updateMaskRange();
       updateKeyRequirement();
@@ -876,10 +1024,9 @@ const replyPreview = mountReplyPreview();
       }
       if (!settingsDirty) {
         $("maskThreshold").max = 100;
-        for (const key of ["high", "confidence", "maskThreshold"]) { $(key).value = Math.round(state.settings[key] * 100); setLabel(key + "-out", `${$(key).value}%`); }
+        for (const key of ["high", "confidence", "maskThreshold"]) { $(key).value = Math.round(state.settings[key] * 100); if (key !== "maskThreshold") setLabel(key + "-out", `${$(key).value}%`); }
         $("skip-following").checked = state.settings.skipFollowing; $("mask-enabled").checked = state.settings.maskEnabled; $("auto-load-default").checked = !!state.settings.autoLoadDefault; updateMaskRange();
         document.querySelector(`[name="preset"][value="${state.settings.preset}"]`).checked = true;
-        settingsLoaded = true;
       }
       if (!generalDirty) {
         $("language").value = state.settings.language || "auto"; $("cache-limit").value = state.settings.cacheLimit; $("reduced-motion").checked = state.settings.reducedMotion;
@@ -913,7 +1060,10 @@ const replyPreview = mountReplyPreview();
       if (currentTab === "observer") renderObservers();
       if (currentTab === "name-rules") renderNameRules();
       if (currentTab === "dashboard") renderDashboard(state);
-      if (state.settings.needsOnboarding && !onboardingOpened) { onboardingOpened = true; guide.open(); }
+      if (!onboardingOpened && !sharedOnly) {
+        if (guide.hasDraft()) { onboardingOpened = true; guide.resume(); }
+        else if (state.settings.needsOnboarding) { onboardingOpened = true; guide.open(); }
+      }
       setLabel("global-state-label", t(state.settings.paused ? "ui_paused" : state.modelError || state.queueError ? "ui_needs_attention" : "dash_running"));
       $("global-state").dataset.paused = String(state.settings.paused);
       setLabel("observer-mode-label", t(state.settings.observer.mode === "combined" ? "ui_mode_combined" : "ui_mode_cumulative"));
@@ -924,7 +1074,6 @@ const replyPreview = mountReplyPreview();
         params.delete("seed");
         const cleanUrl = new URL(location.href); cleanUrl.searchParams.delete("seed"); history.replaceState(null, "", cleanUrl);
       }
-      for (const group of ["support"]) if ($(group + "-effect").open) schedulePreview(group);
     } catch (e) { toast(e.message); }
     finally { loading = false; if (reloadAgain) { reloadAgain = false; clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 0); } }
   }

@@ -2,7 +2,7 @@ import { getReviewRule, REVIEW_VARIABLES } from "./observer-review-rule.js";
 import { expandRuleTemplate } from "./choice-rule.js";
 import { buildObserverRequest, observerSuspicious } from "./observer-core.js";
 import { accountSignalsForModel } from "./account-signals.js";
-export const ACCOUNT_REVIEW_VERSION = "account-review-v6";
+export const ACCOUNT_REVIEW_VERSION = "account-review-v7";
 const MAX_SAMPLES = 10;
 
 // Independent combined rubric: do not append single-reply criteria with conflicting boundaries.

@@ -51,7 +51,6 @@ export const extensionFiles = [
   "src/lib/core.js",
   "src/lib/dashboard.js",
   "src/lib/content-exceptions.js",
-  "src/lib/settings-preview.js",
   "src/lib/filter-rules.js",
   "src/lib/filter-transfer.js",
   "src/lib/filter-subscriptions.js",

@@ -106,7 +106,7 @@ async function analyze(record, state, connection) {
     const payload = await askJevCached(buildRequest(record.evidence, state.settings, connection.settings.model), secret, signal, parseDecision, connection.settings.cacheLimit, connection.settings.endpoint, async () => {
       const latest = await read(), login = await session(), current = await getConnection();
       if (login.actorId !== record.actorId || !authorized(latest, record, current)) throw Object.assign(new Error("检测授权已失效"), { code: "BILI_CANCELLED" });
-    });
+    }, connection.settings.apiFormat);
     const decision = parseDecision(payload), login = await session(), current = await getConnection();
     await change(d => {
       const r = d.records.find(r => r.id === record.id); if (!r) return;
@@ -179,7 +179,7 @@ async function accept(message, sender) {
     const evidence = sanitizeEvidence(raw, url); if (!evidence || evidence.reply.userId === login.actorId || evidenceProtected(state, login.actorId, evidence)) continue;
     const hints = prefilter(evidence, state.settings); if (!hints.eligible) continue;
     const fingerprint = policyKey(state.settings, connection.settings);
-    const hash = await requestKey({ platform: "bilibili", actor: login.actorId, comment: evidence.reply.id, evidence, fingerprint }, connection.settings.endpoint);
+    const hash = await requestKey({ platform: "bilibili", actor: login.actorId, comment: evidence.reply.id, evidence, fingerprint }, connection.settings.endpoint, connection.settings.apiFormat);
     records.push({ id: crypto.randomUUID(), actorId: login.actorId, userId: evidence.reply.userId, name: evidence.reply.name, evidence, hints: hints.reasons, fingerprint, hash,
       status: "queued", created: Date.now(), updated: Date.now(), owned: false, sending: false, undoRequested: false, error: "" });
   }
@@ -224,7 +224,7 @@ async function snapshot(ui, sender) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const stats = pageStats.get(tab?.id), currentStats = stats?.actorId === actorId && stats.video === videoKey(tab?.url) ? { scanned: stats.scanned,
     sent: new Set(d.records.filter(r => r.actorId === actorId && r.evidence.video === stats.video && r.fingerprint === policyKey(d.settings, connection.settings)).map(r => r.userId)).size } : null;
-  return { ...base, pageStats: currentStats, settings: d.settings, records: d.records.slice().reverse(), whitelist: d.whitelist, model: connection.settings.model, language: connection.settings.language, needsOnboarding: connection.legal?.version !== LEGAL_VERSION };
+  return { ...base, pageStats: currentStats, settings: d.settings, records: d.records.slice().reverse(), whitelist: d.whitelist, model: connection.settings.model, apiFormat: connection.settings.apiFormat || "jev", language: connection.settings.language, needsOnboarding: connection.legal?.version !== LEGAL_VERSION };
 }
 /** BILI_* messages are handled independently of the X dispatcher. No arbitrary endpoint/action bridge. */
 export async function handleBilibili(message, sender) {
@@ -311,9 +311,14 @@ export function initializeBilibili() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     const before = changes.state?.oldValue?.settings, after = changes.state?.newValue?.settings;
-    if (!changes.jevKey && (!after || before?.model === after.model && before?.endpoint === after.endpoint)) return;
+    if (!changes.jevKey && (!after || before?.model === after.model && before?.endpoint === after.endpoint && before?.apiFormat === after.apiFormat)) return;
+    const keyRemoved = changes.jevKey && !changes.jevKey.newValue;
     controller?.abort();
-    void change(d => { d.revision++; for (const r of d.records) if (["hidden", "queued", "analyzing", "pending"].includes(r.status)) { delete d.seen[r.hash]; r.status = "cancelled"; r.error = "共用模型连接已改变，旧任务已取消"; } }).then(() => { notify(); wake(); }).catch(() => {});
+    void change(d => {
+      d.revision++;
+      if (!keyRemoved && d.errorKind === "analysis") { d.error = ""; d.errorKind = ""; }
+      for (const r of d.records) if (["hidden", "queued", "analyzing", "pending"].includes(r.status)) { delete d.seen[r.hash]; r.status = "cancelled"; r.error = "共用模型连接已改变，旧任务已取消"; }
+    }).then(() => { notify(); wake(); }).catch(() => {});
   });
   void ready.then(async () => { if (!await chrome.alarms.get(ALARM)) await chrome.alarms.create(ALARM, { periodInMinutes: .5 }); wake(); }).catch(() => {});
 }

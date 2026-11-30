@@ -222,9 +222,6 @@
   "ui_auto_hide": {
     "message": "자동 숨김:"
   },
-  "ui_auto_hide_replies": {
-    "message": "답글 자동 숨김"
-  },
   "ui_auto_hide_threshold_must_be_below_the_auto_block_threshold": {
     "message": "자동 숨김 기준은 자동 차단 기준보다 낮아야 합니다."
   },
@@ -245,9 +242,6 @@
   },
   "ui_background_interrupted_before_submission_you_can_retry": {
     "message": "전송 전에 백그라운드 작업이 중단되었습니다. 다시 시도할 수 있습니다."
-  },
-  "ui_background_interrupted_before_the_final_http_response_no_automatic_retry": {
-    "message": "백그라운드 작업이 중단되어 최종 HTTP 응답을 받지 못했습니다. 자동 재시도하지 않으니 기록을 직접 확인하세요."
   },
   "ui_background_interrupted_result_unknown_verify_the_status_before_retrying": {
     "message": "백그라운드 작업이 중단되어 결과가 불분명합니다. 기록에서 상태를 확인한 뒤 다시 시도하세요."
@@ -512,9 +506,6 @@
       }
     }
   },
-  "ui_configured": {
-    "message": "설정됨"
-  },
   "ui_confirm": {
     "message": "확인"
   },
@@ -581,9 +572,6 @@
   "ui_custom": {
     "message": "직접 설정"
   },
-  "ui_customize_prompt": {
-    "message": "프롬프트 맞춤 설정 ↗"
-  },
   "ui_decision_details": {
     "message": "판단 근거"
   },
@@ -632,9 +620,6 @@
   "ui_enter_the_full_https_api_endpoint": {
     "message": "전체 HTTPS API 엔드포인트를 입력하세요."
   },
-  "ui_enter_the_full_https_url_of_a_jev_compatible_endpoint": {
-    "message": "Jev 호환 API의 전체 HTTPS 주소를 입력하세요."
-  },
   "ui_enter_this_service_s_api_key": {
     "message": "이 서비스의 API 키 입력"
   },
@@ -654,9 +639,6 @@
   },
   "ui_expanded_request_too_large_reduce_repeated_variables_or_shorten_the": {
     "message": "변수 적용 후 요청이 너무 큽니다. 반복 변수를 줄이거나 템플릿을 줄이세요."
-  },
-  "ui_expands_variables_locally_without_calling_an_api": {
-    "message": "로컬 미리보기입니다. API를 호출하지 않습니다."
   },
   "ui_export": {
     "message": "내보내기"
@@ -725,20 +707,6 @@
   },
   "ui_hide_details": {
     "message": "상세 내용 접기"
-  },
-  "ui_hide_range": {
-    "message": "숨김 범위: $v0$% ≤ $v1$ < $v2$%",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      },
-      "v2": {
-        "content": "$3"
-      }
-    }
   },
   "ui_history_has_reached_5_000_records_export_and_clear_completed": {
     "message": "기록이 5,000개에 도달했습니다. 내보낸 후 완료된 기록을 삭제하세요."
@@ -843,9 +811,6 @@
   "ui_jev_rate_limit_reached_analysis_paused_retry_later": {
     "message": "Jev 요청 제한으로 분석을 일시 정지했습니다. 잠시 후 다시 시도하세요."
   },
-  "ui_jev_request_cache": {
-    "message": "Jev 요청 캐시"
-  },
   "ui_jev_response_interrupted_reply_left_unchanged": {
     "message": "Jev 응답이 중단되었습니다. 답글은 그대로 유지합니다."
   },
@@ -939,9 +904,6 @@
     }
   },
   "ui_needs_attention": {
-    "message": "확인 필요"
-  },
-  "ui_needs_attention_2": {
     "message": "확인 필요"
   },
   "ui_needs_attention_open_trash": {
@@ -1086,17 +1048,6 @@
   "ui_option_probabilities": {
     "message": "옵션 확률"
   },
-  "ui_options_blocking_options": {
-    "message": "옵션 $v0$개 · 차단 옵션 $v1$개",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_original_author": {
     "message": "원문 작성자"
   },
@@ -1111,9 +1062,6 @@
   },
   "ui_page_closed_or_connection_lost_verify_the_outcome": {
     "message": "페이지가 닫혔거나 연결이 끊겼습니다. 처리 결과를 확인하세요."
-  },
-  "ui_page_experience": {
-    "message": "페이지 표시"
   },
   "ui_particle_dissolve": {
     "message": "입자로 흩어짐"
@@ -1224,9 +1172,6 @@
       }
     }
   },
-  "ui_reply_removal_animation": {
-    "message": "답글 제거 애니메이션"
-  },
   "ui_reply_that_triggered_the_decision": {
     "message": "판단 대상 답글"
   },
@@ -1296,9 +1241,6 @@
   "ui_select_at_least_one_option_that_triggers_blocking": {
     "message": "차단할 옵션을 하나 이상 선택하세요."
   },
-  "ui_select_categories_that_may_trigger_blocking_both_the_chosen_category": {
-    "message": "차단할 분류를 선택하세요. 선택된 분류의 확률과 모델 확신도가 모두 설정한 기준에 도달해야 합니다."
-  },
   "ui_selected_original_post": {
     "message": "선택한 원문"
   },
@@ -1321,9 +1263,6 @@
         "content": "$1"
       }
     }
-  },
-  "ui_show_entered_key": {
-    "message": "입력한 키 표시"
   },
   "ui_show_more_accounts": {
     "message": "계정 더 보기"
@@ -1370,9 +1309,6 @@
     "message": "전송됨"
   },
   "ui_submitted_blocked": {
-    "message": "전송됨 / 차단됨"
-  },
-  "ui_submitted_blocked_2": {
     "message": "전송됨 / 차단됨"
   },
   "ui_submitting": {
@@ -1813,17 +1749,6 @@
       }
     }
   },
-  "observer_content_reason": {
-    "message": "$v0$ · $v1$",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_observer_title": {
     "message": "AI 스팸 차단"
   },
@@ -1835,9 +1760,6 @@
   },
   "ui_observer_search": {
     "message": "계정 검색"
-  },
-  "ui_observer_adjust": {
-    "message": "분류 설정 변경"
   },
   "ui_general_settings": {
     "message": "일반 설정"
@@ -1887,41 +1809,14 @@
   "ui_observer_hits": {
     "message": "의심 댓글"
   },
-  "ui_observer_threads": {
-    "message": "서로 다른 원글"
-  },
-  "ui_observer_rate": {
-    "message": "최근 의심 판정 비율"
-  },
   "ui_observer_items": {
     "message": "개"
-  },
-  "ui_observer_recent_hint": {
-    "message": "최근 유효 판정 5건 기준"
-  },
-  "ui_observer_retention": {
-    "message": "판정 근거 보관"
-  },
-  "ui_observer_daily": {
-    "message": "일일 분석 한도"
-  },
-  "ui_observer_days_7": {
-    "message": "7일"
-  },
-  "ui_observer_days_30": {
-    "message": "30일"
-  },
-  "ui_observer_days_90": {
-    "message": "90일"
   },
   "ui_observer_markers": {
     "message": "분류 표시 보기"
   },
   "ui_observer_mask": {
     "message": "차단 전에 의심 댓글 가리기"
-  },
-  "ui_observer_advanced": {
-    "message": "고급 규칙"
   },
   "ui_probability_range": {
     "message": "지지 확률 범위"
@@ -2007,9 +1902,6 @@
   "ui_observer_single_threshold": {
     "message": "댓글별 의심 확률 기준"
   },
-  "ui_observer_invalid_rule": {
-    "message": "50~100 사이의 확률을 입력하세요."
-  },
   "ui_observer_connected": {
     "message": "연결됨"
   },
@@ -2054,9 +1946,6 @@
   "observer_error_settings": {
     "message": "AI 스팸 차단 설정이 잘못되었습니다. 입력값을 확인하세요."
   },
-  "observer_error_threads": {
-    "message": "서로 다른 원글 수는 의심 댓글 수를 초과할 수 없습니다."
-  },
   "observer_error_prompt": {
     "message": "프롬프트는 12,000자 이하의 텍스트여야 합니다."
   },
@@ -2068,9 +1957,6 @@
   },
   "observer_error_database_unavailable": {
     "message": "관찰 기록 데이터베이스를 열 수 없습니다."
-  },
-  "observer_error_transaction": {
-    "message": "관찰 기록 데이터베이스 작업에 실패했습니다. 다시 시도하세요."
   },
   "ui_cache": {
     "message": "캐시"
@@ -2107,9 +1993,6 @@
   "ui_observer_count_evidence": {
     "message": "의심 근거로 집계"
   },
-  "ui_observer_rule_selection": {
-    "message": "여러 항목을 선택할 수 있으며, 누적 조건 충족 시 차단합니다."
-  },
   "ui_observer_beta_notice": {
     "message": "베타: 오탐이나 누락이 발생할 수 있습니다."
   },
@@ -2118,15 +2001,6 @@
   },
   "ui_name_rules": {
     "message": "사용자 지정 필터"
-  },
-  "ui_name_rule_bnb": {
-    "message": "이름에 BNB가 포함된 계정 차단"
-  },
-  "ui_name_rule_ai": {
-    "message": "이름에 한자와 독립된 AI 표기가 있음"
-  },
-  "ui_name_rules_hint": {
-    "message": "보고 있는 답글에만 적용됩니다. 허용 목록, 팔로우 중인 계정, @grok는 제외됩니다."
   },
   "ui_name_records": {
     "message": "일치 기록"
@@ -2261,9 +2135,6 @@
   "ui_filter_preview": {
     "message": "일치 미리 보기"
   },
-  "ui_filter_try": {
-    "message": "일치 확인"
-  },
   "ui_filter_matched": {
     "message": "규칙과 일치"
   },
@@ -2344,9 +2215,6 @@
   "ui_check_connection": {
     "message": "모델 연결 확인"
   },
-  "ui_preview_animation": {
-    "message": "애니메이션 미리 보기"
-  },
   "ui_replay_guide": {
     "message": "설정 마법사"
   },
@@ -2355,33 +2223,6 @@
   },
   "ui_percent_edit": {
     "message": "클릭하여 백분율 입력"
-  },
-  "ui_see_effect": {
-    "message": "효과 예상"
-  },
-  "ui_effect_hint": {
-    "message": "현재 모델과 프롬프트의 유효한 로컬 결과만으로 예상합니다. 모델 요청이나 차단은 실행하지 않습니다."
-  },
-  "ui_effect_loading": {
-    "message": "로컬 결과로 계산 중…"
-  },
-  "ui_effect_invalid": {
-    "message": "먼저 설정의 잘못된 값을 수정해 주세요."
-  },
-  "ui_effect_unavailable": {
-    "message": "사용 가능한 결과 없음"
-  },
-  "ui_effect_stale": {
-    "message": "규칙이 변경되었습니다. 이전 초안을 버린 후 다시 수정해 주세요."
-  },
-  "ui_effect_counts": {
-    "message": "댓글 $1개: 규칙 일치 $2개, 차단 조건 충족 $3개, 가리기 조건 충족 $4개. 댓글 $5개의 처리 결과가 달라집니다."
-  },
-  "ui_effect_observer_counts": {
-    "message": "댓글 $1개: 의심 댓글 $2개, 누적 차단 조건을 충족한 계정 $3개, 가리기 조건을 충족한 댓글 $4개. 계정 $5개의 처리 결과가 달라집니다."
-  },
-  "ui_observer_progress": {
-    "message": "규칙 일치 $1/$2 · 원본 게시물 $3/$4 · 일치 비율 $5%(필요 비율 $6%)"
   },
   "ui_pause_scope": {
     "message": "일시 정지하면 새 분석과 차단 요청 전송이 중단됩니다. 실행 취소는 계속 가능하며, 이미 전송한 요청은 완료될 수 있습니다."
@@ -2443,9 +2284,6 @@
   "setup_connect": {
     "message": "모델 연결"
   },
-  "setup_features": {
-    "message": "기능 선택"
-  },
   "setup_confirm": {
     "message": "설정 확인"
   },
@@ -2476,44 +2314,17 @@
   "setup_demo": {
     "message": "예시"
   },
-  "setup_sample_reply": {
-    "message": "댓글"
-  },
   "setup_model_analysis": {
     "message": "분석 중"
-  },
-  "setup_result": {
-    "message": "분류 결과"
   },
   "setup_sample_text": {
     "message": "공원 산책은 단순한 운동이 아니라 머리를 쉬게 하는 시간입니다. 경로, 시간, 날씨라는 세 가지 관점에서 계획해 보세요. 휴식과 운동 중 어느 쪽이 목적이신가요?"
   },
-  "setup_demo_probability": {
-    "message": "확률 96%"
-  },
-  "setup_demo_distribution": {
-    "message": "옵션 A 96%\n옵션 B 3%\n불확실 1%"
-  },
-  "setup_demo_undo": {
-    "message": "실행 취소"
-  },
-  "setup_demo_removed": {
-    "message": "예시 댓글 삭제됨"
-  },
-  "setup_demo_reveal": {
-    "message": "숨긴 댓글 보기"
-  },
   "setup_demo_evidence": {
     "message": "의심 기록 $1/3 · 예시"
   },
-  "setup_demo_start": {
-    "message": "작성자와 지지자 차단"
-  },
   "setup_demo_menu": {
     "message": "···"
-  },
-  "setup_demo_remove": {
-    "message": "삭제 애니메이션 보기"
   },
   "setup_auto_hint": {
     "message": "둘러보는 동안 답글을 자동으로 판별합니다. 누적 모드는 답글을 하나씩 분석해 의심 답글 수를 셉니다. 종합 모드는 계정을 처음 만나면 백그라운드에서 최근 답글을 가져와 한꺼번에 판단합니다."
@@ -2551,12 +2362,6 @@
   "setup_stance_oppose": {
     "message": "동의하지 않아요. 내용이 좋아서 팔로우하는 거지, 보답을 의무로 만들어서는 안 되죠."
   },
-  "ui_observer_account_review": {
-    "message": "같은 계정의 최근 댓글 종합 검토"
-  },
-  "ui_observer_account_review_hint": {
-    "message": "선택 기능이며 추가 모델 호출이 발생합니다. 댓글 수와 서로 다른 원글 수 조건을 충족하면 최근 댓글 최대 5개를 종합 검토하며, 결과에 따라 계정을 차단할 수 있습니다. 일일 한도에 포함되고, 끄면 검토용 본문을 삭제합니다."
-  },
   "ui_observer_review_result": {
     "message": "댓글 $1개 종합 판정 · 확률 $2% · 신뢰도 $3%"
   },
@@ -2584,18 +2389,6 @@
   "help_hits": {
     "message": "**한 계정의 의심 답글이 지정한 수에 도달하면 차단합니다.** 각 답글이 확률과 신뢰도 기준을 모두 충족해야 합니다.\n\n1개, 2개 또는 1~100개를 직접 설정할 수 있습니다. 최근 30일의 서로 다른 답글만 세며, 같은 답글을 다시 봐도 중복 집계하지 않습니다. 같은 대화의 답글도 포함됩니다."
   },
-  "help_threads": {
-    "message": "**적중 댓글이 최소 몇 개의 서로 다른 원글에 있어야 하는지 정합니다.**\n\n같은 댓글란은 원글 하나로 계산합니다.\n\n다른 누적 조건도 충족해야 하며, 값이 클수록 엄격하고 댓글 수보다 클 수 없습니다."
-  },
-  "help_rate": {
-    "message": "**누적 모드 전용으로 최근 유효 판정 최대 5개의 의심 비율입니다.**\n\n낮은 신뢰도와 차단 대상으로 선택하지 않은 불확실 결과는 제외합니다.\n\n댓글·원글 수 조건도 필요합니다."
-  },
-  "help_retention": {
-    "message": "**관찰 증거의 로컬 보관 기간입니다.**\n\n만료된 기록은 집계나 검토에 사용하지 않지만 기존 차단은 유지합니다.\n\n요청 캐시의 고정 30일 보관 기간과는 별개입니다."
-  },
-  "help_daily": {
-    "message": "**AI 감지의 일일 모델 요청 한도입니다.**\n\n누적 모드는 개별 요청을 세고, 종합 모드는 수집 중 0회·묶음 분석 시 1회로 셉니다.\n\n캐시는 제외하고 실패 요청은 포함합니다.\n\nUTC 자정에 초기화하며 집단 차단은 별개입니다."
-  },
   "help_following": {
     "message": "**팔로우한 계정을 제외하며 팔로우 상태를 확인할 수 없어도 보류합니다.**\n\n모듈별로 설정하고 허용 목록이 항상 우선합니다."
   },
@@ -2604,9 +2397,6 @@
   },
   "help_observer_mask": {
     "message": "**누적 모드에서 개별 기준을 충족한 댓글을 높이 유지 마스크로 가립니다.**\n\n개별 판정이 없는 종합 모드에서는 비활성화되지만 차단 조건 충족 시 삭제 애니메이션은 정상 작동합니다."
-  },
-  "help_review": {
-    "message": "**자동 관찰과 추가 모델 요청이 필요합니다.**\n\n최대 5개, 최소 댓글 3개·원글 2개를 검토하며 더 높은 누적 설정도 적용합니다.\n\n개수 설정이 5를 넘으면 실행하지 않습니다.\n\n확률·신뢰도·적중 비율을 공유하며 최소 1시간과 새 댓글 2개가 필요합니다.\n\n일일 한도에 포함하고 끄면 본문을 삭제합니다."
   },
   "help_support": {
     "message": "**직접 시작한 집단 차단에서 지지 또는 선택한 차단 범주의 확률 기준입니다.**\n\n신뢰도도 충족해야 합니다.\n\n사용자 지정 출력에 따라 대상이 달라지고 높을수록 엄격합니다."
@@ -2621,7 +2411,7 @@
     "message": "**두 모듈이 모델·규칙·문맥별 요청 캐시를 공유합니다.**\n\n30일 후 만료되며 한도를 넘으면 가장 오래 사용하지 않은 항목부터 삭제합니다.\n\n지우기는 요청 결과만 삭제하며 관찰 증거·차단 기록·허용 목록은 유지합니다.\n\n이후 다시 요금이 발생할 수 있습니다."
   },
   "help_endpoint": {
-    "message": "**공유 Jev 호환 API 주소입니다.**\n\n도메인을 바꾸면 해당 키와 접근 권한이 필요하며 선택한 모델을 지원해야 합니다.\n\n저장 시 검증 요청을 보냅니다."
+    "message": "**공유 모델 API 주소입니다.** 선택한 API 형식(Jev 또는 OpenAI Decisions API)과 호환되어야 합니다.\n\n도메인을 바꾸면 해당 키와 접근 권한이 필요하며 선택한 모델을 지원해야 합니다.\n\n저장 시 검증 요청을 보냅니다."
   },
   "help_model": {
     "message": "**두 모듈이 공유하는 모델 이름이며 엔드포인트와 호환되어야 합니다.**\n\n변경하면 캐시와 관찰 증거를 구분하여 이전 모델 결과가 새 누적 판정에 섞이지 않습니다."
@@ -2644,9 +2434,6 @@
   "ui_combined_probability": {
     "message": "종합 의심 확률"
   },
-  "ui_combined_ratio": {
-    "message": "샘플 적중 비율"
-  },
   "ui_collected_unanalysed": {
     "message": "종합 판단 자료"
   },
@@ -2659,17 +2446,11 @@
   "help_collect_replies": {
     "message": "최근 답글을 최대 1~10개 사용합니다. 맥락이 누락된 답글은 건너뛰고 계속 찾습니다. 읽기가 끝나면 확보한 답글만 분석하며 상한까지 채우려고 기다리지 않습니다."
   },
-  "help_collect_threads": {
-    "message": "**필요한 서로 다른 원본 게시물 수(2~5개).** 답글 수보다 클 수 없습니다.\n\n같은 대화는 하나로 셉니다. 최대 두 페이지를 읽으며, 부족하면 나중에 보충합니다."
-  },
   "help_combined_probability": {
     "message": "모델이 이번에 확보한 자료 전체를 분류합니다. 선택된 차단 범주의 확률과 확신도가 모두 기준을 충족하면 대기열에 추가합니다."
   },
   "help_combined_confidence": {
     "message": "**종합 분류의 확신도입니다.**\n\n종합 확률과 함께 충족해야 차단합니다.\n\n누적 모드 신뢰도와 별도로 저장합니다."
-  },
-  "help_combined_ratio": {
-    "message": "**모델이 의심 패턴에 해당한다고 판단해야 하는 샘플 비율입니다.**\n\n3개에서 75%면 3개 모두 필요합니다.\n\n개별 확률 평균이나 누적 모드의 최근 적중 비율이 아닙니다."
   },
   "modes_title": {
     "message": "두 판단 방식은 어떻게 다른가요?"
@@ -3117,5 +2898,23 @@
   },
   "ui_cumulative_prompt_editor": {
     "message": "누적 판정 · 사용자 지정 프롬프트"
+  },
+  "ui_api_format": {
+    "message": "API 형식"
+  },
+  "ui_api_format_jev": {
+    "message": "Jev"
+  },
+  "ui_api_format_openai_decisions": {
+    "message": "GPT Decisions"
+  },
+  "ui_invalid_api_format": {
+    "message": "지원하지 않는 API 형식입니다."
+  },
+  "ui_model_refused_reply_skipped": {
+    "message": "모델이 이 내용의 판정을 거부하여 건너뛰었습니다"
+  },
+  "help_api_format": {
+    "message": "**판정 API 프로토콜을 선택합니다.**\n\n**Jev**(systemone) 및 OpenAI **GPT Decisions API**(/v1/decisions, 예: gpt-6-luna)를 지원합니다. 프로토콜을 바꾸면 캐시와 관찰 기록이 분리됩니다."
   }
 }

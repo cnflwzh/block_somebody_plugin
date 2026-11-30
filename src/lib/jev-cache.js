@@ -1,7 +1,7 @@
 import "./i18n.js";
 const { t } = globalThis.BlockSBI18n;
 import { askJev } from "./jev.js";
-import { JEV_CACHE_TTL, DEFAULT_ENDPOINT, normalizeEndpoint } from "./core.js";
+import { JEV_CACHE_TTL, DEFAULT_ENDPOINT, DEFAULT_API_FORMAT, normalizeEndpoint } from "./core.js";
 
 export const CACHE_TTL = JEV_CACHE_TTL;
 const flights = new Map();
@@ -84,11 +84,13 @@ function canonical(value) {
   return value;
 }
 
-/** Hash all model, instruction and context fields, so edits or prompt changes cannot hit an old answer. */
-export async function requestKey(request, endpoint = DEFAULT_ENDPOINT) {
+/** Hash all model, instruction, endpoint, protocol and context fields, so edits cannot hit an old answer. */
+export async function requestKey(request, endpoint = DEFAULT_ENDPOINT, apiFormat = DEFAULT_API_FORMAT) {
   endpoint = normalizeEndpoint(endpoint);
-  // Preserve existing official-endpoint cache keys; isolate every other endpoint.
-  const value = endpoint === DEFAULT_ENDPOINT ? request : { endpoint, request };
+  // Preserve existing Jev cache keys; isolate every other endpoint and API format.
+  const value = apiFormat !== DEFAULT_API_FORMAT
+    ? { apiFormat, endpoint, request }
+    : endpoint === DEFAULT_ENDPOINT ? request : { endpoint, request };
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(canonical(value))));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -113,9 +115,9 @@ const cancelled = () => new Error(t("ui_analysis_canceled"));
  * Optional beforeRequest() reserves observer budget only on a real cache miss. It may
  * throw to prevent transmission; concurrent callers of one request share that reservation.
  */
-export async function askJevCached(request, apiKey, signal, validate, limit = 10000, endpoint = DEFAULT_ENDPOINT, beforeRequest) {
+export async function askJevCached(request, apiKey, signal, validate, limit = 10000, endpoint = DEFAULT_ENDPOINT, beforeRequest, apiFormat = DEFAULT_API_FORMAT) {
   if (signal?.aborted) throw cancelled();
-  const key = await requestKey(request, endpoint);
+  const key = await requestKey(request, endpoint, apiFormat);
   if (signal?.aborted) throw cancelled();
   let flight = flights.get(key);
   if (!flight) {
@@ -135,7 +137,7 @@ export async function askJevCached(request, apiKey, signal, validate, limit = 10
       if (current.controller.signal.aborted) throw cancelled();
       if (beforeRequest) await beforeRequest();
       if (current.controller.signal.aborted) throw cancelled();
-      const response = await askJev(request, apiKey, current.controller.signal, endpoint);
+      const response = await askJev(request, apiKey, current.controller.signal, endpoint, apiFormat);
       if (current.controller.signal.aborted) throw cancelled();
       validate(response);
       const now = Date.now();

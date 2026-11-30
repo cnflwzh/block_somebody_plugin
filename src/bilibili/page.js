@@ -80,16 +80,19 @@
       if (el.matches("bili-comment-thread-renderer") && el.shadowRoot?.querySelector("bili-comment-renderer")) continue;
       let state = "";
       if (config.whitelist.includes(reply.userId) || reply.userId === config.actorId) continue;
-      let parent = reply.parentId, protectedParent = false; const visited = new Set();
-      while (parent !== "0" && !visited.has(parent)) {
-        visited.add(parent); const p = comments.get(parent)?.parsed; if (!p) break;
-        if (config.whitelist.includes(p.userId)) { protectedParent = true; break; } parent = p.parentId;
+      let parent = reply.parentId, protectedParent = false, completeChain = true; const visited = new Set([reply.id]);
+      while (parent !== "0") {
+        const p = comments.get(parent)?.parsed;
+        if (!p || p.incomplete || visited.has(parent) || visited.size > 8) { completeChain = false; break; }
+        if (config.whitelist.includes(p.userId)) { protectedParent = true; break; }
+        visited.add(parent); parent = p.parentId;
       }
       if (protectedParent) continue;
+      if (reply.rootId !== "0" && !visited.has(reply.rootId)) completeChain = false;
       const verdict = verdicts.get(reply.id);
       if (verdict === "visible" || hiddenUsers.has(reply.userId)) waiting.delete(reply.id);
       if (hiddenUsers.has(reply.userId)) state = "hidden";
-      else if (verdict !== "visible" && !reply.incomplete && candidate(reply)) {
+      else if (verdict !== "visible" && !reply.incomplete && completeChain && candidate(reply)) {
         if (!waiting.has(reply.id)) waiting.set(reply.id, now);
         // Fail open if the bridge/queue cannot produce a result; a later confirmed hit can still hide.
         if (now - waiting.get(reply.id) < WAIT_LIMIT) state = "pending";

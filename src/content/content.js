@@ -285,7 +285,7 @@
     const post = readPost(article), rootId = route();
     if (!post || !rootId || post.id === rootId) return;
     const root = contextFor(rootId), chain = root && ancestors(post, root);
-    if (!root || !chain) return;
+    if (!root || !chain) { toast(t("ui_missing_parent_context_in_this_page_and_local_records_load")); return; }
     const context = { root, ancestors: chain };
     hideReplyMenu(); replyMenuAnchor = anchor; anchor.setAttribute("aria-expanded", "true");
     const account = viewer();
@@ -480,7 +480,7 @@
   }
   probabilityPanel.addEventListener("pointerenter", () => clearTimeout(probabilityHideTimer));
   probabilityPanel.addEventListener("pointerleave", deferProbabilityHide);
-  listen(document, "keydown", e => { if (e.key === "Escape") hideProbabilityPanel(); }, true);
+  listen(document, "keydown", e => { if (e.key === "Escape") { hideProbabilityPanel(); if (!replyMenu.hidden) { const anchor = replyMenuAnchor; hideReplyMenu(); anchor?.focus(); } } }, true);
   listen(document, "pointerdown", e => { if (e.target !== probabilityAnchor && !e.composedPath().includes(host)) hideProbabilityPanel(); }, true);
   listen(document, "visibilitychange", () => { if (document.hidden) hideProbabilityPanel(); else { schedule(); void refresh(); } });
   let toastTimer;
@@ -589,16 +589,25 @@
   });
   window.postMessage({ channel: "blocksb:replay:v1" }, location.origin);
 
+  const permalinkMatch = link => link?.getAttribute("href")?.match(/^\/(\w{1,15})\/status\/(\d+)(?:[/?#]|$)/);
+  /** Locate the card's own timestamp permalink, skipping timestamps inside embedded quotes. */
+  function ownTimeLink(article) {
+    if (!article) return null;
+    const header = article.querySelector('[data-testid="User-Name"] time')?.closest("a");
+    if (permalinkMatch(header)) return header;
+    for (const time of [...article.querySelectorAll("time")].reverse()) {
+      const link = time.closest("a");
+      if (permalinkMatch(link)) return link;
+    }
+    return null;
+  }
   /** Read the card's own permalink, excluding quotes; merge DOM/network context by ID and author. */
   function readPost(article) {
     if (scanPosts?.has(article)) return scanPosts.get(article);
     if (!article) return null;
-    const permalink = time => time?.closest("a")?.getAttribute("href")?.match(/^\/(\w{1,15})\/status\/(\d+)(?:[/?#]|$)/);
     // Timeline/reply timestamps live in the author header. The expanded post's
     // timestamp comes after its quoted content; quote timestamps may have no link.
-    // Prefer the header, then read linked timestamps from the footer backwards.
-    const match = permalink(article.querySelector('[data-testid="User-Name"] time'))
-      || [...article.querySelectorAll("time")].reverse().map(permalink).find(Boolean);
+    const match = permalinkMatch(ownTimeLink(article));
     if (!match) return null;
     const handle = match[1].toLowerCase(), id = match[2];
     const meta = metadata.get(id);
@@ -834,10 +843,7 @@
     const review = entry?.accountReview || (accountResult?.handle === post.handle ? accountResult.accountReview : null);
     const decision = combined ? (review && { ...review, spamScore: review.score, score: review.winningScore }) : entry;
     if (!observerEnabled() || observerProtected(post) || !state.settings.observer.showMarkers || !decision || !Number.isFinite(decision.spamScore)) { marker?.remove(); return; }
-    const header = article.querySelector('[data-testid="User-Name"]');
-    const date = (header?.querySelector("time") || article.querySelector("time"))?.closest("a");
-    // Both modes share X's date row; inserting inside the handle link's column wraps the badge.
-    const anchor = date;
+    const anchor = ownTimeLink(article);
     if (!anchor) { marker?.remove(); return; }
     if (!marker) marker = probabilityBadge("blocksb-observer-marker");
     if (anchor.nextElementSibling !== marker) anchor.after(marker);
@@ -892,7 +898,7 @@
       try {
         if (!state?.settings.configured) { openDrawer("settings"); return; }
         const card = menuTrigger?.closest('article[data-testid="tweet"]');
-        const link = card?.querySelector('time')?.closest('a');
+        const link = ownTimeLink(card);
         await send("ARM", { root: target, account: viewer() });
         await refresh();
         // Let X's router open the existing permalink. Sorting itself always uses X's menu.
@@ -1004,7 +1010,7 @@
     if (!route() || post.id === route() || !(featureEnabled() || observerEnabled() || nameEnabled())) { tools?.remove(); return; }
     if (tools?.dataset.postId !== post.id) { tools?.remove(); tools = null; }
     if (tools) return;
-    const date = article.querySelector("time")?.closest("a"); if (!date) return;
+    const date = ownTimeLink(article); if (!date) return;
     tools = element("span", "blocksb-comment-actions"); tools.dataset.postId = post.id;
     let selected = "";
     const more = button("⋯", event => openReplyMenu(article, event.currentTarget, selected), "blocksb-more-button");
@@ -1016,7 +1022,7 @@
   function commentTools(article, post, decision, history, rootId) {
     let tools = article.querySelector(".blocksb-comment-tools");
     if (!threadEnabled() || !pageReady || !rootId || post.id === rootId) { tools?.remove(); return; }
-    const date = (article.querySelector('[data-testid="User-Name"] time') || article.querySelector("time"))?.closest("a");
+    const date = ownTimeLink(article);
     if (!date) { tools?.remove(); return; }
     if (tools?.dataset.postId !== post.id) { tools?.remove(); tools = null; }
     if (!tools) {
@@ -1091,8 +1097,8 @@
     if (a.href !== location.href) { readingAnchor = null; return; }
     // X can replace/recycle the anchor DOM node while restoring a hidden row.
     // Follow the stable permalink, not the node instance or X's own scroll adjustment.
-    if (!a.node.isConnected || a.node.querySelector("time")?.closest("a")?.getAttribute("href") !== a.post) {
-      a.node = [...document.querySelectorAll('article[data-testid="tweet"]')].find(node => node.querySelector("time")?.closest("a")?.getAttribute("href") === a.post);
+    if (!a.node.isConnected || ownTimeLink(a.node)?.getAttribute("href") !== a.post) {
+      a.node = [...document.querySelectorAll('article[data-testid="tweet"]')].find(node => ownTimeLink(node)?.getAttribute("href") === a.post);
       if (!a.node) { readingAnchor = null; return; }
     }
     const delta = a.node.getBoundingClientRect().top - a.top;
@@ -1111,7 +1117,7 @@
         const r = node.getBoundingClientRect(); return r.bottom > 96 && r.top < innerHeight;
       });
       readingAnchor = node ? { node, top: node.getBoundingClientRect().top, href: location.href,
-        post: node.querySelector("time")?.closest("a")?.getAttribute("href") } : null;
+        post: ownTimeLink(node)?.getAttribute("href") } : null;
       // ResizeObserver runs after layout and before paint, including WAAPI height frames.
       // A rAF-only measurement can precede X's offset update and leave one frame of drift.
       anchorResize = new ResizeObserver(compensateReadingPosition);

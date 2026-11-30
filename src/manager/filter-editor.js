@@ -23,12 +23,17 @@ export function mountFilterEditor(send, toast, onSaved) {
   const previewTimers = new Map();
   const clearPreviews = () => { previewRevision++; for (const timer of previewTimers.values()) clearTimeout(timer); previewTimers.clear(); };
   window.addEventListener("pagehide", clearPreviews);
-  const saveDraft = () => { try { localStorage.setItem(draftKey, JSON.stringify({ rules: draft, base: signature, updated: Date.now() })); } catch { /* Keep the editable in-memory draft. */ } };
+  const saveDraft = () => {
+    try {
+      const openId = list.querySelector("details.filter-rule[open]")?.dataset.ruleId || "";
+      localStorage.setItem(draftKey, JSON.stringify({ rules: draft, base: signature, openId, updated: Date.now() }));
+    } catch { /* Keep the editable in-memory draft. */ }
+  };
   const changed = () => { dirty = true; feedback.textContent = t("ui_unsaved_changes"); discard.hidden = false; saveDraft(); };
-  const discard = button(t("ui_discard_draft"), () => {
+  const discard = node("button", t("ui_discard_draft")); discard.type = "button"; discard.className = "text-button"; discard.onclick = () => {
     try { localStorage.removeItem(draftKey); } catch { /* Storage unavailable. */ }
     dirty = false; signature = JSON.stringify(latestRules); draft = structuredClone(latestRules); discard.hidden = true; feedback.textContent = ""; render();
-  });
+  };
   discard.hidden = true; feedback.parentElement.insertBefore(discard, feedback.nextSibling);
   const hits = id => new Set(stats.filter(e => e.ruleIds.includes(id)).map(e => e.key)).size;
   const newCondition = () => ({ field: "name", op: "contains", value: "", ignoreCase: true });
@@ -103,7 +108,8 @@ export function mountFilterEditor(send, toast, onSaved) {
       const card = node("details"); card.className = "card filter-rule"; card.dataset.ruleId = rule.id; card.open = rule.id === openId;
       const heading = node("summary"), enabled = node("input"); enabled.type = "checkbox"; enabled.checked = rule.enabled;
       enabled.setAttribute("aria-label", t("ui_filter_enabled")); enabled.onclick = e => e.stopPropagation();
-      enabled.onchange = () => { rule.enabled = enabled.checked; changed(); };
+      let editorEnabled = null;
+      enabled.onchange = () => { rule.enabled = enabled.checked; if (editorEnabled) editorEnabled.checked = enabled.checked; changed(); };
       const title = node("strong", rule.name), count = node("span", t("ui_filter_hits", hits(rule.id))); count.className = "muted filter-hit-count";
       const identity = node("span"); identity.className = "rule-list-identity";
       const actionSummary = node("small", t(filterLabel(rule.action)));
@@ -120,7 +126,7 @@ export function mountFilterEditor(send, toast, onSaved) {
       const name = node("input"); name.value = rule.name; name.maxLength = 80; name.required = true;
       name.oninput = () => { rule.name = name.value; title.textContent = name.value; changed(); };
       const identity = node("section"); identity.className = "rule-identity";
-      const editorEnabled = node("input"); editorEnabled.type = "checkbox"; editorEnabled.role = "switch"; editorEnabled.checked = rule.enabled;
+      editorEnabled = node("input"); editorEnabled.type = "checkbox"; editorEnabled.role = "switch"; editorEnabled.checked = rule.enabled;
       editorEnabled.onchange = () => { rule.enabled = enabled.checked = editorEnabled.checked; changed(); };
       identity.append(label(t("ui_filter_rule_name"), name), label(t("ui_filter_enabled"), editorEnabled)); card.append(identity);
       const mode = select(["all", "any"], rule.mode, value => { rule.mode = value; changed(); });
@@ -213,6 +219,7 @@ export function mountFilterEditor(send, toast, onSaved) {
       card.ontoggle = () => {
         if (card.open) { for (const other of list.querySelectorAll("details.filter-rule[open]")) if (other !== card) other.open = false; build(); window.scrollTo(0,0); }
         document.body.classList.toggle("filter-editing", !!list.querySelector("details.filter-rule[open]"));
+        if (dirty) saveDraft();
       };
       if (card.open) build();
       list.append(card);
@@ -224,14 +231,19 @@ export function mountFilterEditor(send, toast, onSaved) {
     const rule = { id: crypto.randomUUID(), name: t("ui_filter_new"), enabled: true, action: "mask", mode: "all", conditions: [newCondition()] };
     draft.push(rule); changed(); render(rule.id);
   };
+  // Expand a collapsed rule card if browser validation rejects one of its required fields.
+  form.addEventListener("invalid", event => {
+    let parent = event.target.parentElement;
+    while (parent && parent !== form) { if (parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; }
+  }, true);
   form.onsubmit = async event => {
-    event.preventDefault(); const submit = event.submitter; submit.disabled = true;
+    event.preventDefault(); const submit = event.submitter || form.querySelector('[type="submit"]'); if (submit) submit.disabled = true;
     try {
       const rules = normalizeFilters(draft);
       await send("SAVE_SETTINGS", { value: { filterRules: rules }, filterSignature: signature });
       dirty = false; signature = ""; discard.hidden = true; try { localStorage.removeItem(draftKey); } catch { /* Storage unavailable. */ } await onSaved(); feedback.textContent = t("ui_saved");
     } catch (e) { toast(t("ui_filter_invalid", e.message)); }
-    finally { submit.disabled = false; }
+    finally { if (submit) submit.disabled = false; }
   };
   const update = state => {
     subscribedCount = state.settings.subscriptionRules?.length || 0;
@@ -248,7 +260,8 @@ export function mountFilterEditor(send, toast, onSaved) {
             && Array.isArray(r.conditions) && r.conditions.length > 0 && r.conditions.length <= 8 && r.conditions.every(c => fields.includes(c.field)
               && ["contains", "notContains", "equals", "regex", "is"].includes(c.op) && (typeof c.value === "boolean" || typeof c.value === "string" && c.value.length <= 512)))) {
           draft = saved.rules; signature = typeof saved.base === "string" ? saved.base : next; dirty = true; discard.hidden = false;
-          feedback.textContent = t(saved.base === next ? "ui_draft_retained" : "ui_filter_draft_conflict"); render();
+          feedback.textContent = t(saved.base === next ? "ui_draft_retained" : "ui_filter_draft_conflict");
+          render(typeof saved.openId === "string" && saved.rules.some(r => r.id === saved.openId) ? saved.openId : undefined);
         }
       } catch { /* Invalid local drafts do not replace saved rules. */ }
     }
@@ -259,7 +272,6 @@ export function mountFilterEditor(send, toast, onSaved) {
       if (dirty) feedback.textContent = t("ui_unsaved_changes");
     }
     for (const card of list.children) card.querySelector(".filter-hit-count").textContent = t("ui_filter_hits", hits(card.dataset.ruleId));
-    document.getElementById("name-rules-summary").textContent = t("ui_name_rules_count", rules.filter(r => r.enabled).length);
   };
   /** Seed only a visible unsaved rule. It still requires the user's explicit Save action. */
   update.seed = value => {

@@ -2,7 +2,7 @@ import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULTS } from "../src/lib/core.js";
+import { DEFAULTS, OPENAI_DECISIONS_FORMAT, OPENAI_DECISIONS_ENDPOINT, OPENAI_DECISIONS_MODEL } from "../src/lib/core.js";
 
 test("model configuration saves atomically and never restores stale keys/settings", async t => {
   const originalFetch = globalThis.fetch, originalChrome = globalThis.chrome;
@@ -21,9 +21,14 @@ test("model configuration saves atomically and never restores stale keys/setting
   globalThis.fetch = async (_, options) => {
     calls++;
     const body = JSON.parse(options.body);
-    assert.equal(body.state.reply, "同意，守时是基本礼貌。");
-    if (holding) return new Promise(resolve => waiting.push(() => resolve(Response.json(answer))));
-    return Response.json(answer);
+    const openai = Array.isArray(body.questions);
+    assert.equal(openai ? JSON.parse(body.input).reply : body.state.reply, "同意，守时是基本礼貌。");
+    const payload = openai
+      ? { model: body.model, answers: [{ type: "choice", name: "stance", choice: "support", confidence: .99,
+        probabilities: [{ value: "support", probability: .97 }, { value: "oppose", probability: .01 }, { value: "neutral", probability: .01 }, { value: "uncertain", probability: .01 }] }] }
+      : answer;
+    if (holding) return new Promise(resolve => waiting.push(() => resolve(Response.json(payload))));
+    return Response.json(payload);
   };
   const ui = { id: "fixture", url: "chrome-extension://fixture/src/manager/manager.html" };
   const rpc = (type, payload = {}, sender = ui) => new Promise((resolve, reject) => receive({ type, ...payload }, sender, r => r.ok ? resolve(r.data) : reject(Error(r.error))));
@@ -83,6 +88,23 @@ test("model configuration saves atomically and never restores stale keys/setting
       assert.equal(snapshot.settings.configured, false);
       assert.equal(snapshot.settings.customPrompt, undefined); assert.equal(snapshot.settings.endpoint, undefined);
       assert.equal(snapshot.jevKey, undefined);
+    });
+    await t.test("switching to OpenAI Decisions API saves atomically and stays private from content scripts", async () => {
+      holding = false;
+      const openaiConfig = { apiFormat: OPENAI_DECISIONS_FORMAT, endpoint: OPENAI_DECISIONS_ENDPOINT, model: OPENAI_DECISIONS_MODEL };
+      await rpc("SAVE_MODEL_CONFIG", { config: openaiConfig, value: "fixture-openai-key" });
+      assert.equal(data.state.settings.apiFormat, OPENAI_DECISIONS_FORMAT);
+      assert.equal(data.state.settings.endpoint, OPENAI_DECISIONS_ENDPOINT);
+      assert.equal(data.state.settings.model, OPENAI_DECISIONS_MODEL);
+      assert.equal(data.jevKey, "fixture-openai-key");
+      await assert.rejects(rpc("SAVE_SETTINGS", { value: { apiFormat: "jev" } }), /模型设置/);
+      const pageSnapshot = await rpc("SNAPSHOT", { account: "viewer" }, { id: "fixture", url: "https://x.com/home", tab: { id: 1 } });
+      assert.equal(pageSnapshot.settings.configured, true);
+      assert.equal(pageSnapshot.settings.apiFormat, undefined);
+      assert.equal(pageSnapshot.settings.endpoint, undefined);
+      const managerSnapshot = await rpc("SNAPSHOT", { view: "settings" });
+      assert.equal(managerSnapshot.settings.apiFormat, OPENAI_DECISIONS_FORMAT);
+      assert.equal(managerSnapshot.settings.endpoint, OPENAI_DECISIONS_ENDPOINT);
     });
   } finally {
     // Let the worker's short notification settle before removing the mocked Chrome API.

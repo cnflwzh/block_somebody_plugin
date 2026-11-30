@@ -4,7 +4,16 @@ if (params.has("popup")) { document.documentElement.classList.add("popup"); docu
 if (["light", "dim", "dark"].includes(params.get("theme"))) document.documentElement.dataset.theme = params.get("theme");
 const labels = { queued: "待检测", analyzing: "检测中", hidden: "仅隐藏", pending: "待拉黑", running: "提交中", submitted: "已提交", normal: "未命中", uncertain_analysis: "判定不确定", cancelled: "已取消", failed: "失败", uncertain: "结果待核实", undo_pending: "待撤销", undo_running: "撤销中", undo_failed: "撤销失败", undo_uncertain: "撤销待核实", unblocked: "已撤销", preexisting: "原已拉黑", protected: "关注保护" };
 const active = ["queued", "analyzing", "pending", "running", "undo_pending", "undo_running"], attention = ["failed", "uncertain", "undo_failed", "undo_uncertain"];
-let state, view = ["overview", "records", "rules", "whitelist"].includes(params.get("view")) ? params.get("view") : "overview", detailId = "", account = "", limit = 30, dirty = false, refreshing = false, refreshAgain = false, mutating = false, toastTimer, signature = "", whiteReturn = "overview", refreshTimer;
+const viewKey = "blocksb.bilibili-view.v1";
+const whiteDraftKey = "blocksb.bilibili-white-draft.v1";
+let initialView = ["overview", "records", "rules", "whitelist"].includes(params.get("view")) ? params.get("view") : "";
+if (!initialView) {
+  try {
+    const rememberedView = localStorage.getItem(viewKey);
+    if (["overview", "records", "rules", "whitelist"].includes(rememberedView)) initialView = rememberedView;
+  } catch { /* View memory is optional. */ }
+}
+let state, view = initialView || "overview", detailId = "", account = "", limit = 30, dirty = false, refreshing = false, refreshAgain = false, mutating = false, toastTimer, signature = "", whiteReturn = "overview", refreshTimer;
 const draftKey = "blocksb.bilibili-settings-draft.v1", draftFields = ["actionMode", "skipFollowing", "threshold", "confidence", "levelBelow", "nameWords", "selfWords", "ownerWords", "assistantWords", "prompt"];
 let draft = {}, draftStored = true;
 try { const saved = JSON.parse(localStorage.getItem(draftKey) || "{}"); for (const name of draftFields) if (typeof saved?.[name] === "boolean" || typeof saved?.[name] === "string" && saved[name].length <= 8000) draft[name] = saved[name]; } catch { /* Drafts are optional; never store credentials. */ }
@@ -48,6 +57,7 @@ async function mutate(type, data, message) {
 function navigate(next) {
   if (next === "whitelist" && view !== "whitelist") whiteReturn = view;
   view = next;
+  if (next !== "detail") try { localStorage.setItem(viewKey, next); } catch { /* View memory is optional. */ }
   for (const id of ["overview", "records", "detail", "rules", "whitelist"]) $(id).hidden = id !== next;
   for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-selected", String(b.dataset.view === (next === "detail" ? "records" : next)));
   render(); document.scrollingElement.scrollTop = 0;
@@ -90,7 +100,7 @@ function renderDetail() {
   root.append(heading, identity, quote, tags);
   if (r.decision) {
     const d = r.decision, result = node("div", undefined, "bili-result");
-    result.append(node("strong", `Jev：${({ ai_generated: "疑似 AI 账号", human_like: "自然交流", uncertain: "不确定" })[d.label] || d.label}`), node("span", `判定分数 ${Math.round(d.score * 100)}%`, "decision-score"), node("span", `置信度 ${Math.round(d.confidence * 100)}%`));
+    result.append(node("strong", `模型判定：${({ ai_generated: "疑似 AI 账号", human_like: "自然交流", uncertain: "不确定" })[d.label] || d.label}`), node("span", `判定分数 ${Math.round(d.score * 100)}%`, "decision-score"), node("span", `置信度 ${Math.round(d.confidence * 100)}%`));
     const reached = d.label === "ai_generated" && d.score >= state.settings.threshold && d.confidence >= state.settings.confidence;
     root.append(result, node("p", r.status === "hidden" ? "已隐藏该账号在本视频评论区的评论，未加入 B 站黑名单。" : reached ? "已结合评论上下文判断；达到当前设置的判定与置信度阈值。" : "本次结果未命中，临时隐藏的评论已恢复。", "hint"));
   }
@@ -98,10 +108,11 @@ function renderDetail() {
   const actions = node("div", undefined, "bili-actions"), own = r.actorId === state.actorId;
   if (own && r.status === "failed" && r.diagnostic?.stage === "block" && !r.owned && !r.undoRequested)
     actions.append(button("重试拉黑", () => mutate("BILI_RETRY_BLOCK", { id: r.id }, "已重新排队；提交前会重新核对账号与保护规则"), "subtle"));
-  const canUndo = own && ["hidden", "queued", "analyzing", "pending", "running", "submitted", "undo_failed"].includes(r.status);
+  const canUndo = own && (["hidden", "queued", "analyzing", "pending", "running"].includes(r.status) || r.owned && ["submitted", "undo_failed"].includes(r.status));
   if (canUndo) {
     const isCancel = ["queued", "analyzing", "pending"].includes(r.status);
-    actions.append(button(r.status === "hidden" ? "恢复显示" : isCancel ? "取消处理" : "撤销拉黑", () => mutate("BILI_UNDO", { id: r.id }, "已请求撤销；旧证据不再触发自动处理"), "subtle"), button(isCancel ? "取消并加入白名单" : "撤销并加入白名单", () => mutate("BILI_UNDO", { id: r.id, whitelist: true }, "已请求撤销并加入白名单"), "primary"));
+    const isHidden = r.status === "hidden";
+    actions.append(button(isHidden ? "恢复显示" : isCancel ? "取消处理" : "撤销拉黑", () => mutate("BILI_UNDO", { id: r.id }, "已请求撤销；旧证据不再触发自动处理"), "subtle"), button(isHidden ? "恢复并加入白名单" : isCancel ? "取消并加入白名单" : "撤销并加入白名单", () => mutate("BILI_UNDO", { id: r.id, whitelist: true }, "已请求撤销并加入白名单"), "primary"));
   }
   if (own && ["uncertain", "undo_uncertain"].includes(r.status)) actions.append(button("核实状态", () => mutate("BILI_RECONCILE", { id: r.id }, "已读取当前黑名单关系"), "subtle"));
   if (own && !canUndo && !state.whitelist.some(w => w.actorId === r.actorId && w.userId === r.userId)) actions.append(button("加入白名单", () => mutate("BILI_WHITE_ADD", { userId: r.userId, name: r.name }, "已加入白名单；不会自动撤销历史拉黑"), "subtle"));
@@ -123,14 +134,15 @@ function render() {
   $("run-state").textContent = !state.settings.enabled ? "未开启" : state.error ? "已暂停，需处理" : state.loginError ? "等待登录" : state.debugDryRun ? "禁止屏蔽保护中" : "正在观察评论";
   $("off-content").hidden = state.settings.enabled; $("on-content").hidden = !state.settings.enabled;
   const hideOnly = state.settings.actionMode === "hide";
+  const apiName = state.apiFormat === "openai_decisions" ? "GPT Decisions" : "Jev";
   $("action-mode").value = state.settings.actionMode || "block"; $("action-mode").disabled = mutating;
-  $("settings-connection").textContent = state.configured ? `已配置 · ${state.model || "Jev"} · X 与 B 站共用` : "尚未配置 · 点击连接 Jev";
-  $("mode-intro").textContent = "初筛命中先隐藏，Jev 未命中或不确定时恢复。";
+  $("settings-connection").textContent = state.configured ? `已配置 · ${apiName} · ${state.model || ""} · X 与 B 站共用` : "尚未配置 · 点击连接模型";
+  $("mode-intro").textContent = "初筛命中先隐藏，模型未命中或不确定时恢复。";
   $("mode-result-title").textContent = hideOnly ? "仅在本地隐藏" : "隐藏并加入黑名单";
   $("mode-result-description").textContent = hideOnly ? "命中后继续隐藏，不占用 B 站黑名单，可随时恢复。" : "命中后使用当前 B 站账号拉黑，保留依据并支持撤销。";
   $("count-result-label").textContent = hideOnly ? "已隐藏" : "已提交拉黑";
   $("bili-connection").hidden = state.settings.enabled;
-  $("connection-state").textContent = state.configured ? "Jev 已连接" : "Jev 未配置";
+  $("connection-state").textContent = state.configured ? `${apiName} 已连接` : "模型未配置";
   $("connection-state").dataset.connected = String(state.configured); $("connection-state").title = state.model || "";
   $("actor-state").textContent = state.actorId ? `B 站账号：${state.actorName || `UID ${state.actorId}`}` : "未登录 B 站";
   $("run-state").style.color = state.settings.enabled && !state.error && !state.loginError ? "var(--green)" : "";
@@ -138,23 +150,29 @@ function render() {
   $("overview-more").dataset.go = state.settings.enabled ? "records" : "rules";
   $("level-summary").textContent = `昵称词组、低于 ${state.settings.levelBelow} 级作为辅助线索，不单独定性`;
   $("page-progress").textContent = state.pageStats ? `本页已初筛 ${state.pageStats.scanned} 条评论 · ${state.pageStats.sent} 个账号送检` : "等待视频评论区加载";
-  const notice = state.error || (state.settings.enabled && state.loginError) || (!state.configured || state.needsOnboarding ? "请先在共用设置中完成初始配置并连接 Jev。" : state.debugDryRun ? "后台“禁止屏蔽”保护已开启；B 站操作队列暂缓，Jev 检测仍可能继续。" : "");
+  const notice = state.error || (state.settings.enabled && state.loginError) || (!state.configured || state.needsOnboarding ? "请先在共用设置中完成初始配置并连接模型。" : state.debugDryRun ? "后台“禁止屏蔽”保护已开启；B 站操作队列暂缓，模型检测仍可能继续。" : "");
   $("message").hidden = !notice; $("message").replaceChildren(node("span", notice));
-  if (!state.configured || state.needsOnboarding) $("message").append(button("连接 Jev", openShared));
+  if (!state.configured || state.needsOnboarding) $("message").append(button("连接模型", openShared));
   if (state.error) $("message").append(button("恢复队列", () => mutate("BILI_RESUME", {}, "已恢复队列；结果未知的操作不会重试")));
   const own = state.records.filter(r => r.actorId === state.actorId);
   for (const [id, statuses] of [["queued", ["queued"]], ["analyzing", ["analyzing"]], ["submitted", [hideOnly ? "hidden" : "submitted"]]]) $("count-" + id).textContent = own.filter(r => statuses.includes(r.status)).length;
   if (view === "overview") fillList($("recent-list"), own.slice(0, 2), "等待在视频评论区遇到符合初筛特征的账号");
   const accounts = [...new Set([state.actorId, ...state.records.map(r => r.actorId)].filter(Boolean))];
   if (!accounts.includes(account)) account = state.actorId || accounts[0] || "";
-  $("account-filter").replaceChildren(...accounts.map(id => { const o = node("option", `UID ${id}${id === state.actorId ? "（当前）" : ""}`); o.value = id; return o; })); $("account-filter").value = account;
+  if (accounts.length) {
+    $("account-filter").replaceChildren(...accounts.map(id => { const o = node("option", `UID ${id}${id === state.actorId ? "（当前）" : ""}`); o.value = id; return o; }));
+    $("account-filter").value = account; $("account-filter").disabled = false;
+  } else {
+    const emptyOption = node("option", "暂无操作账号"); emptyOption.value = "";
+    $("account-filter").replaceChildren(emptyOption); $("account-filter").disabled = true;
+  }
   fillRules();
   if (view === "records") renderRecords(); if (view === "detail") renderDetail(); if (view === "whitelist") renderWhitelist();
 }
 async function refresh() {
   if (refreshing) { refreshAgain = true; return; } refreshing = true;
   try { const next = await send("BILI_SNAPSHOT"); const nextSignature = JSON.stringify(next); if (nextSignature !== signature) { state = next; signature = nextSignature; render(); } }
-  catch (e) { signature = ""; $("message").hidden = false; $("message").textContent = e.message; }
+  catch (e) { signature = ""; if (!state) { $("run-state").textContent = "读取失败"; $("settings-connection").textContent = "读取失败"; } $("message").hidden = false; $("message").textContent = e.message; }
   finally { refreshing = false; if (refreshAgain) { refreshAgain = false; void refresh(); } }
 }
 for (const b of document.querySelectorAll("[data-view],[data-go]")) b.addEventListener("click", () => navigate(b.dataset.view || b.dataset.go));
@@ -173,13 +191,22 @@ $("enabled").addEventListener("change", async () => {
 });
 $("action-mode").addEventListener("change", async () => {
   const actionMode = $("action-mode").value;
-  await mutate("BILI_SETTINGS", { settings: { actionMode } }, actionMode === "hide" ? "已切换为仅隐藏；已提交的拉黑保留" : "已切换为隐藏并拉黑");
+  if (await mutate("BILI_SETTINGS", { settings: { actionMode } }, actionMode === "hide" ? "已切换为仅隐藏；已提交的拉黑保留" : "已切换为隐藏并拉黑")) {
+    if (Object.hasOwn(draft, "actionMode")) { delete draft.actionMode; persistDraft(); }
+  }
   $("action-mode").value = state?.settings.actionMode || "block";
 });
+const savedFieldValue = name => {
+  const saved = state?.settings?.[name];
+  if (saved === undefined) return undefined;
+  return Array.isArray(saved) ? saved.join("\n") : ["threshold", "confidence"].includes(name) ? String(Math.round(saved * 100)) : typeof saved === "boolean" ? saved : String(saved);
+};
 $("rules-form").addEventListener("input", event => {
   const field = event.target;
   if (!draftFields.includes(field.name) || mutating) return;
-  draft[field.name] = field.type === "checkbox" ? field.checked : field.value;
+  const value = field.type === "checkbox" ? field.checked : field.value;
+  if (state && value === savedFieldValue(field.name)) delete draft[field.name];
+  else draft[field.name] = value;
   persistDraft();
 });
 $("discard-rules").addEventListener("click", () => { draft = {}; persistDraft(); fillRules(); });
@@ -203,7 +230,25 @@ $("rules-form").addEventListener("submit", async event => {
   } catch (e) { $("rules-feedback").textContent = e.message; toast(e.message); }
   finally { setBusy(false); }
 });
-$("white-form").addEventListener("submit", async e => { e.preventDefault(); await mutate("BILI_WHITE_ADD", { userId: $("white-uid").value.trim(), name: $("white-name").value.trim() }, "已加入当前账号的 B 站白名单"); });
+try {
+  const savedWhite = JSON.parse(localStorage.getItem(whiteDraftKey) || "null");
+  if (typeof savedWhite?.uid === "string") $("white-uid").value = savedWhite.uid.slice(0, 20);
+  if (typeof savedWhite?.name === "string") $("white-name").value = savedWhite.name.slice(0, 100);
+} catch { /* Drafts are optional. */ }
+$("white-form").addEventListener("input", () => {
+  const uidValue = $("white-uid").value, nameValue = $("white-name").value;
+  try {
+    if (!uidValue && !nameValue) localStorage.removeItem(whiteDraftKey);
+    else localStorage.setItem(whiteDraftKey, JSON.stringify({ uid: uidValue.slice(0, 20), name: nameValue.slice(0, 100) }));
+  } catch { /* Drafts are optional. */ }
+});
+$("white-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (await mutate("BILI_WHITE_ADD", { userId: $("white-uid").value.trim(), name: $("white-name").value.trim() }, "已加入当前账号的 B 站白名单")) {
+    $("white-form").reset();
+    try { localStorage.removeItem(whiteDraftKey); } catch { /* Drafts are optional. */ }
+  }
+});
 $("resume").addEventListener("click", () => mutate("BILI_RESUME", {}, "队列已恢复；失败或未知请求不会自动重发"));
 for (const id of ["search", "status-filter", "account-filter"]) $(id).addEventListener(id === "search" ? "input" : "change", () => { if (id === "account-filter") account = $(id).value; limit = 30; renderRecords(); });
 $("more").addEventListener("click", () => { limit += 30; renderRecords(); });

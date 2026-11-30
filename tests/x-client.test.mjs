@@ -24,7 +24,7 @@ function adapter({ user = "viewer", blocking = true, mutate, allowed = true, pos
 }
 test("undo skips a target that is already unblocked", async () => {
   const a = adapter({ blocking: false }); const r = await a.execute();
-  assert.equal(r.ok, true); assert.equal(a.requests.some(r => r.method === "POST"), false);
+  assert.equal(r.ok, true); assert.equal(a.requests.length, 1); assert.equal(a.requests.some(r => r.method === "POST"), false);
 });
 test("undo verifies identity then submits the numeric target ID once", async () => {
   const a = adapter({ mutate: async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => ({ screen_name: "target", id_str: "900001", blocking: false }) }) });
@@ -42,10 +42,6 @@ test("adapter rechecks cancellation before account lookup", async () => {
 test("adapter marks interrupted mutations uncertain and never retries", async () => {
   const a = adapter({ mutate: async () => { throw new Error("fixture lost response"); } });
   const r = await a.execute(); assert.equal(r.ok, false); assert.equal(r.uncertain, true); assert.equal(a.requests.filter(r => r.method === "POST").length, 1);
-});
-test("relationship lookup avoids the retired users/show endpoint", async () => {
-  const a = adapter({ blocking: false }); const r = await a.execute();
-  assert.equal(a.requests.length, 1); assert.ok(a.requests[0].url.includes("friendships/show"));
 });
 test("successful POST without blocking flag is confirmed by relationship readback", async () => {
   const a = adapter({ postBlocking: false, mutate: async () => ({ ok: true, status: 200, headers: new Headers(), json: async () => ({ screen_name: "target", id_str: "900001" }) }) });

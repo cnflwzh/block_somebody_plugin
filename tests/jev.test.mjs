@@ -1,9 +1,9 @@
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { askJev } from "../src/lib/jev.js";
+import { askJev, normalizeDecisionResponse } from "../src/lib/jev.js";
 import { askJevCached, requestKey } from "../src/lib/jev-cache.js";
-import { DEFAULTS, DEFAULT_ENDPOINT, buildRequest, parseDecision, updateSettings } from "../src/lib/core.js";
+import { DEFAULTS, DEFAULT_ENDPOINT, OPENAI_DECISIONS_FORMAT, OPENAI_DECISIONS_ENDPOINT, OPENAI_DECISIONS_MODEL, buildRequest, formatDecisionRequest, parseDecision, updateSettings } from "../src/lib/core.js";
 
 const root = { id: "100000", text: "约定应当守时。" };
 const reply = { id: "100001", parentId: root.id, text: "我同意。" };
@@ -89,6 +89,77 @@ test("Jev transport, cache identity and concurrent consumers", async t => {
       assert.equal(wireSignal.aborted, true);
       globalThis.fetch = async () => Response.json(answer());
       assert.equal(validate(await askJevCached(uncachedRequest, "fixture-only-key", undefined, validate)).action, "block");
+    });
+    await t.test("OpenAI Decisions API formats requests, normalizes responses and isolates cache", async () => {
+      const openaiRequest = buildRequest(root, reply, null, OPENAI_DECISIONS_MODEL);
+      const wire = formatDecisionRequest(openaiRequest, OPENAI_DECISIONS_FORMAT);
+      assert.equal(wire.model, OPENAI_DECISIONS_MODEL);
+      assert.equal(typeof wire.input, "string");
+      assert.deepEqual(JSON.parse(wire.input), openaiRequest.state);
+      assert.equal(wire.questions.length, 1);
+      assert.equal(wire.questions[0].type, "choice");
+      assert.equal(wire.questions[0].name, "stance");
+      assert.equal(wire.questions[0].choices.length, 4);
+      assert.equal(formatDecisionRequest({ ...openaiRequest, state: "纯文本输入" }, OPENAI_DECISIONS_FORMAT).input, "纯文本输入");
+      assert.throws(() => updateSettings(DEFAULTS, { apiFormat: "unknown" }), /API 协议/);
+      calls = 0;
+      globalThis.fetch = async () => { calls++; return Response.json({}); };
+      await assert.rejects(askJev(openaiRequest, "fixture-only-key", undefined, OPENAI_DECISIONS_ENDPOINT, OPENAI_DECISIONS_FORMAT), /未授权/);
+      assert.equal(calls, 0);
+
+      const openaiAnswer = () => ({
+        model: OPENAI_DECISIONS_MODEL,
+        answers: [{
+          type: "choice", name: "stance", choice: "support", confidence: 0.96,
+          probabilities: [
+            { value: "support", probability: 0.95 },
+            { value: "oppose", probability: 0.02 },
+            { value: "neutral", probability: 0.02 },
+            { value: "uncertain", probability: 0.01 }
+          ]
+        }],
+        usage: { total_tokens: 42 }
+      });
+      globalThis.chrome = { permissions: { contains: async () => true } };
+      globalThis.fetch = async (url, options) => {
+        calls++;
+        assert.equal(url, OPENAI_DECISIONS_ENDPOINT);
+        assert.equal(options.credentials, "omit");
+        assert.equal(options.redirect, "error");
+        assert.equal(options.headers.Authorization, "Bearer fixture-only-key");
+        assert.deepEqual(JSON.parse(options.body), wire);
+        return Response.json(openaiAnswer());
+      };
+      const direct = await askJev(openaiRequest, "fixture-only-key", undefined, OPENAI_DECISIONS_ENDPOINT, OPENAI_DECISIONS_FORMAT);
+      assert.equal(direct.model, OPENAI_DECISIONS_MODEL);
+      assert.equal(direct.answers.stance.probabilities.support, 0.95);
+      assert.equal(validate(direct).action, "block");
+
+      assert.throws(() => normalizeDecisionResponse({ model: OPENAI_DECISIONS_MODEL, answers: [{ type: "refusal", name: "stance" }] }, OPENAI_DECISIONS_FORMAT), { code: "JEV_INVALID_ANSWER", message: /拒绝/ });
+      for (const bad of [
+        { answers: [] },
+        { answers: [{ type: "choice", name: "other", choice: "support", confidence: 0.9, probabilities: [{ value: "support", probability: 1 }] }] },
+        { answers: [{ type: "choice", name: "stance", choice: true, confidence: 0.9, probabilities: [{ value: "support", probability: 1 }] }] },
+        { answers: [{ type: "choice", name: "stance", choice: "support", confidence: 0.9, probabilities: [{ value: "support", probability: 0.5 }, { value: "support", probability: 0.5 }] }] },
+        { answers: [{ type: "choice", name: "stance", choice: "support", confidence: 0.9, probabilities: [{ value: "__proto__", probability: 1 }] }] }
+      ]) {
+        assert.throws(() => normalizeDecisionResponse(bad, OPENAI_DECISIONS_FORMAT), { code: "JEV_INVALID_ANSWER" });
+      }
+
+      assert.notEqual(
+        await requestKey(openaiRequest, OPENAI_DECISIONS_ENDPOINT, OPENAI_DECISIONS_FORMAT),
+        await requestKey(openaiRequest, OPENAI_DECISIONS_ENDPOINT)
+      );
+      assert.notEqual(
+        await requestKey(openaiRequest, DEFAULT_ENDPOINT, OPENAI_DECISIONS_FORMAT),
+        await requestKey(openaiRequest, DEFAULT_ENDPOINT)
+      );
+      calls = 0;
+      const first = await askJevCached(openaiRequest, "fixture-only-key", undefined, validate, 10000, OPENAI_DECISIONS_ENDPOINT, undefined, OPENAI_DECISIONS_FORMAT);
+      const second = await askJevCached(openaiRequest, "fixture-only-key", undefined, validate, 10000, OPENAI_DECISIONS_ENDPOINT, undefined, OPENAI_DECISIONS_FORMAT);
+      assert.equal(calls, 1);
+      assert.equal(first.usage, undefined);
+      assert.equal(validate(second).action, "block");
     });
   } finally { globalThis.fetch = originalFetch; globalThis.chrome = originalChrome; }
 });
