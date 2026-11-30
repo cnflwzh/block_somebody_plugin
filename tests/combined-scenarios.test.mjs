@@ -1,3 +1,4 @@
+import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -62,6 +63,7 @@ test("combined upper-bound, incomplete-context and persistent normal-account sce
       probabilities: Object.fromEntries(["ai_generated", "human_like", "uncertain"].map(label => [label, label === choice ? .98 : .01])) } } });
   };
   try {
+    installBilibiliHost();
     await import("../src/background.js");
     await rpc("DEBUG_DRY_RUN", { enabled: true });
     await t.test("limit 7 with only 5 usable replies immediately sends one five-sample assessment", async () => {

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>block s.b. · Bilibili</title><link rel="icon" href="../../assets/brand.svg" type="image/svg+xml"><link rel="stylesheet" href="manager.css"><link rel="stylesheet" href="redesign.css"><link rel="stylesheet" href="ui-foundations.css"><link rel="stylesheet" href="platform.css"><link rel="stylesheet" href="bilibili.css"><script type="module" src="bilibili.js"></script><script type="module" src="platform-menu.js"></script></head>
+<body class="bilibili"><main class="app">
+  <header class="topbar"><div class="brand-row"><img src="../../assets/brand.svg" width="32" height="32" alt=""><h1>block s.b.</h1><div id="platform-slot"></div><button id="shared-settings" class="icon-button" aria-label="B 站设置"><img src="../../assets/ui/platform-settings.svg" width="22" height="22" alt=""></button></div>
+  <nav class="tabs" aria-label="B 站管理"><button data-view="overview" aria-selected="true"><span>概览</span></button><button data-view="records" aria-selected="false"><span>检测记录</span></button><button data-view="rules" aria-selected="false"><span>设置</span></button></nav></header>
+  <div id="message" class="notice warning" role="status" hidden></div>
+  <section id="overview" class="view">
+    <label class="bili-master"><strong>自动检测</strong><span id="run-state" class="muted">正在读取状态</span><input id="enabled" type="checkbox" role="switch" disabled></label>
+    <label class="bili-mode"><span>工作模式</span><select id="action-mode" disabled><option value="hide">仅隐藏，不拉黑</option><option value="block">隐藏并拉黑</option></select></label>
+    <div id="off-content"><p id="mode-intro" class="bili-intro">初筛命中先隐藏，Jev 未命中或不确定时恢复。</p><ol class="bili-flow"><li><strong>DOM 评论初筛</strong><span>评论渲染到页面后筛选候选并暂时隐藏，持续跟随评论区变化。</span></li><li><strong>Jev 检测</strong><span>结合上下文判断；未命中、不确定或异常时恢复。</span></li><li><strong id="mode-result-title">隐藏并加入黑名单</strong><span id="mode-result-description">命中后使用当前 B 站账号拉黑，保留依据并支持撤销。</span></li></ol></div>
+    <div id="on-content" hidden><div class="stats"><div><span>待检测</span><strong id="count-queued">0</strong></div><div><span>检测中</span><strong id="count-analyzing">0</strong></div><div><span id="count-result-label">已提交拉黑</span><strong id="count-submitted">0</strong></div></div><div class="bili-progress"><span id="page-progress">等待视频评论区加载</span><span>视频评论区</span></div><div class="section-heading"><h2>最近处理</h2><button class="text-button" data-go="records">全部记录</button></div><div id="recent-list"></div></div>
+    <div id="bili-connection" class="bili-connection"><span id="connection-state" class="status"></span><span id="actor-state" class="hint"></span></div>
+    <div class="bili-footer"><button class="text-button" data-go="whitelist">白名单</button><button id="overview-more" class="text-button" data-go="rules">调整检测规则</button></div>
+  </section>
+  <section id="records" class="view" hidden><div class="section-heading"><h2>检测记录</h2><button id="resume" class="subtle">恢复队列</button></div><p class="hint">仅显示下方所选操作账号的记录。</p><div class="bili-tools"><input id="search" type="search" placeholder="搜索昵称或 UID" aria-label="搜索记录"><select id="account-filter" aria-label="操作账号"></select><select id="status-filter" aria-label="记录状态"><option value="all">全部状态</option><option value="active">处理中</option><option value="hidden">仅隐藏</option><option value="submitted">已提交拉黑</option><option value="attention">需要处理</option><option value="normal">未命中</option><option value="cancelled">已取消或撤销</option></select></div><div id="record-list"></div><button id="more" class="text-button" hidden>显示更多</button></section>
+  <section id="detail" class="view" hidden><div id="record-detail"></div></section>
+  <section id="rules" class="view" hidden>
+    <div class="section-heading"><h2>B 站设置</h2><span class="hint">修改后保存生效</span></div>
+    <button id="open-shared" type="button" class="bili-settings-link"><span><strong>Jev 连接与共用设置</strong><small id="settings-connection">正在读取连接状态</small></span><span aria-hidden="true">→</span></button>
+    <form id="rules-form"><fieldset id="rules-fields" disabled>
+      <section class="bili-settings-group"><h3>命中后如何处理</h3>
+        <div class="bili-mode-options">
+          <label><input type="radio" name="actionMode" value="hide"><span><strong>仅隐藏，不拉黑</strong><small>只隐藏本视频内的评论，不占黑名单名额</small></span></label>
+          <label><input type="radio" name="actionMode" value="block"><span><strong>隐藏并拉黑</strong><small>同时加入 B 站黑名单，可在检测记录中撤销</small></span></label>
+        </div>
+        <p class="hint">初筛命中先暂时隐藏；Jev 未命中、不确定或异常时恢复。</p>
+      </section>
+      <section class="bili-settings-group"><h3>账号保护</h3>
+        <label class="switch-row"><span>跳过已关注的 B 站账号</span><input name="skipFollowing" type="checkbox" role="switch"></label>
+        <button type="button" class="text-button" data-go="whitelist">管理 B 站白名单 →</button>
+      </section>
+      <section class="bili-settings-group"><h3>判定门槛</h3>
+        <div class="bili-thresholds"><label><span>AI 判定分数</span><span class="threshold-value">≥ <input name="threshold" aria-label="判定分数百分比" type="number" min="50" max="100" step="1" required>%</span></label><label><span>模型置信度</span><span class="threshold-value">≥ <input name="confidence" aria-label="模型置信度百分比" type="number" min="50" max="100" step="1" required>%</span></label></div>
+        <p class="hint">两项都达到时，才按所选方式处理。</p>
+      </section>
+      <details class="bili-advanced"><summary>高级检测规则<span class="hint">初筛词组与 Jev 判定说明</span></summary><div class="bili-rule-list">
+        <details class="bili-rule"><summary><strong>本地初筛</strong><small>AI 身份自述、鱼类自称、主人称呼与助手话术</small><img src="../../assets/ui/rule-chevron.svg" alt="" width="16" height="16"></summary><div class="rule-fields"><p class="hint">明确自述 AI 身份可独立送检。以下每行一个词，每组最多 40 个。</p><label>鱼类自称<textarea name="selfWords" rows="2" maxlength="1240" required></textarea></label><label>主人称呼<textarea name="ownerWords" rows="2" maxlength="1240" required></textarea></label><label>助手话术<textarea name="assistantWords" rows="3" maxlength="1240" required></textarea></label></div></details>
+        <details class="bili-rule"><summary><strong>昵称与等级</strong><small id="level-summary">仅作为辅助线索，不单独定性</small><img src="../../assets/ui/rule-chevron.svg" alt="" width="16" height="16"></summary><div class="rule-fields"><label>昵称线索<textarea name="nameWords" rows="2" maxlength="1240" required></textarea></label><label class="compact-row">等级辅助：低于<input name="levelBelow" type="number" min="1" max="7" required></label><p class="hint">低于 3 级包含 0、1、2 级；等级未知不当作低等级。</p></div></details>
+        <details class="bili-rule"><summary><strong>Jev 判定说明</strong><small>判断第一人称角色行为是否大概率由 AI 生成</small><img src="../../assets/ui/rule-chevron.svg" alt="" width="16" height="16"></summary><div class="rule-fields"><label>判定说明<textarea name="prompt" rows="7" maxlength="8000" required></textarea></label></div></details>
+      </div></details>
+      <p class="hint">保存变更会取消未发送的旧任务；已提交的拉黑保留。</p>
+    </fieldset><div class="bili-rule-save"><button id="discard-rules" type="button" class="text-button" hidden>放弃修改</button><span id="rules-feedback" class="hint" role="status"></span><button id="save-rules" type="submit" class="primary" disabled>保存设置</button></div></form>
+  </section>
+  <section id="whitelist" class="view" hidden><button class="text-button" id="white-back">← 返回</button><h2>B 站白名单</h2><p class="hint">白名单按当前登录的 B 站操作账号保存；添加不会撤销已提交的拉黑。</p><form id="white-form" class="bili-white-form"><label>用户 UID<input id="white-uid" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20" required></label><label>备注<input id="white-name" maxlength="100"></label><button class="primary" type="submit">添加</button></form><div id="white-list"></div></section>
+</main><div id="bili-toast" class="bili-toast" role="status" hidden></div></body></html>

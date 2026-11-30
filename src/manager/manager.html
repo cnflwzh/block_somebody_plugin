@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>block s.b. · block somebody</title><link rel="icon" href="../../assets/brand.svg" type="image/svg+xml"><link rel="stylesheet" href="manager.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="redesign.css"><script src="manager-start.js"></script><script src="manager.js" type="module"></script>  <link rel="stylesheet" href="ui-foundations.css">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>block s.b. · block somebody</title><link rel="icon" href="../../assets/brand.svg" type="image/svg+xml"><link rel="stylesheet" href="manager.css"><link rel="stylesheet" href="guide.css"><link rel="stylesheet" href="redesign.css"><script src="manager-start.js"></script><script src="manager.js" type="module"></script>  <link rel="stylesheet" href="ui-foundations.css"><link rel="stylesheet" href="platform.css"><script type="module" src="platform-menu.js"></script>
 </head>
 <body>
   <main class="app">
     <header class="topbar">
-      <div class="brand-row"><img src="../../assets/brand.svg" width="28" height="28" alt=""><h1>block s.b.</h1><span id="global-state" class="global-state"><i class="state-dot"></i><span id="global-state-label"></span></span><button id="global-pause" class="pill" data-i18n="pause"></button><button id="settings-nav" data-tab="settings" class="icon-button settings-nav" data-i18n-aria-label="settings"><img src="../../assets/ui/settings-2.svg" width="24" height="24" alt=""></button></div>
+      <div class="brand-row"><img src="../../assets/brand.svg" width="28" height="28" alt=""><h1>block s.b.</h1><span id="global-state" class="global-state"><i class="state-dot"></i><span id="global-state-label"></span></span><button id="global-pause" class="pill" data-i18n="pause"></button><div id="platform-slot"></div><button id="settings-nav" data-tab="settings" class="icon-button settings-nav" data-i18n-aria-label="settings"><img src="../../assets/ui/settings-2.svg" width="24" height="24" alt=""></button></div>
       <nav class="tabs" data-i18n-aria-label="ui_management"><button data-tab="dashboard" aria-selected="true"><span data-i18n="dash_title"></span></button><button data-tab="observer" aria-selected="false"><span data-i18n="ui_observer_title"></span></button><button data-tab="history" aria-selected="false"><span data-i18n="block_history"></span></button><button data-tab="name-rules" aria-selected="false"><span data-i18n="ui_name_rules"></span></button></nav>
     </header>
     <div id="service-error" class="notice warning" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><span id="service-error-text"></span><button id="service-settings" class="text-button" data-i18n="ui_check_connection"></button><button id="resume-services" class="text-button" data-i18n="ui_resume_tasks"></button></div>
@@ -80,27 +80,27 @@
       <button id="observer-settings-link" class="row-link observer-settings-link"><span data-i18n="ui_observer_adjust"></span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg></button>
     </section>
     <section id="view-settings" class="view" hidden aria-label="" data-i18n-aria-label="settings">
-      <nav class="settings-tabs"><button data-setting-tab="general" aria-selected="true" data-i18n="ui_general_settings"></button><button data-setting-tab="observer" aria-selected="false" data-i18n="ui_observer_settings"></button><button data-setting-tab="support" aria-selected="false" data-i18n="ui_support_settings"></button></nav>
+      <div id="shared-heading" class="shared-heading" hidden><button id="shared-back" type="button" class="text-button">← 返回 B 站设置</button><h2>Jev 连接与共用设置</h2><p class="hint">连接和缓存供 X 与 B 站共用，检测规则分别设置。</p></div><nav class="settings-tabs"><button data-setting-tab="general" aria-selected="true" data-i18n="ui_general_settings"></button><button data-setting-tab="observer" aria-selected="false" data-i18n="ui_observer_settings"></button><button data-setting-tab="support" aria-selected="false" data-i18n="ui_support_settings"></button></nav>
       <div id="settings-general" class="settings-panel">
         <section class="card key-card">
           <div class="card-heading"><h3 data-i18n="ui_model_connection"></h3><span id="key-status" class="status"></span></div>
-          <div class="compact-row key-row"><span data-i18n="api_key"></span><span id="key-mask" class="key-mask">—</span><button id="edit-key" class="subtle" data-i18n="ui_modify"></button></div>
+          <p id="connection-model" class="hint"></p><div class="compact-row key-row"><span data-i18n="api_key"></span><span id="key-mask" class="key-mask">—</span><button id="edit-key" class="subtle" data-i18n="ui_modify"></button></div>
           <button id="model-details" class="text-button disclosure" aria-expanded="false"><span data-i18n="ui_api_model"></span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg></button>
 
         </section>
-        <section class="card nav-group">
+        <section class="card nav-group" data-x-only>
           <button id="manage-white" type="button" class="full-disclosure" title="" data-i18n-title="ui_manage_allowlist"><strong data-i18n="allowlist"></strong><span class="muted"><span id="white-count">0</span></span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg></button>
           <button hidden id="manage-name-rules" type="button" class="full-disclosure"><strong data-i18n="ui_name_rules"></strong><span id="name-rules-summary" class="muted"></span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg></button>
         </section>
         <form id="general-form">
-          <section class="card compact-settings"><label class="switch-row"><span data-i18n="ui_block_hidden_text" data-setting-help="help_block_hidden_text"></span><input id="block-hidden-text" type="checkbox" role="switch"></label></section>
-          <section class="card compact-settings"><h3 data-i18n="ui_display_animation"></h3>
+          <section class="card compact-settings" data-x-only><label class="switch-row"><span data-i18n="ui_block_hidden_text" data-setting-help="help_block_hidden_text"></span><input id="block-hidden-text" type="checkbox" role="switch"></label></section>
+          <section class="card compact-settings" data-x-only><h3 data-i18n="ui_display_animation"></h3>
             <label class="compact-row" for="language"><span data-i18n="ui_interface_language"></span><select id="language"><option value="auto" data-i18n="ui_language_auto"></option><option value="zh_CN">简体中文</option><option value="zh_TW">繁體中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="en">English</option></select></label>
             <div class="compact-row"><span data-i18n="ui_delete_effect"></span><div class="segments"><label><input type="radio" name="animation-effect" value="fly" checked><span data-i18n="ui_fly_to_trash"></span></label><label><input type="radio" name="animation-effect" value="particles"><span data-i18n="ui_particle_dissolve"></span></label></div></div>
             <label class="switch-row"><span data-i18n="ui_follow_system_reduced_motion_preference"></span><input id="reduced-motion" type="checkbox" role="switch"></label>
           </section>
           <section class="card nav-group cache-entry"><button type="button" id="cache-toggle" class="full-disclosure" aria-expanded="false"><strong data-i18n="ui_cache"></strong><span id="cache-summary" class="muted"></span><svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg></button><div id="cache-details" hidden><label for="cache-limit" data-i18n="ui_maximum_entries" data-setting-help="help_cache"></label><input id="cache-limit" type="number" min="100" max="100000" step="1" required value="10000"><button id="clear-cache" type="button" class="subtle" data-i18n="ui_clear_cache"></button><span id="cache-feedback" role="status" class="hint"></span></div></section>
-          <div class="settings-tools"><button id="replay-guide" class="text-button" type="button" data-i18n="ui_replay_guide"></button></div><div class="page-save"><button id="discard-general" class="text-button" type="button" data-i18n="ui_discard_draft" hidden></button><span id="general-feedback" class="hint" role="status"></span><button class="primary" type="submit" data-i18n="save_settings"></button></div>
+          <div class="settings-tools" data-x-only><button id="replay-guide" class="text-button" type="button" data-i18n="ui_replay_guide"></button></div><div class="page-save"><button id="discard-general" class="text-button" type="button" data-i18n="ui_discard_draft" hidden></button><span id="general-feedback" class="hint" role="status"></span><button class="primary" type="submit" data-i18n="save_settings"></button></div>
         </form>
       </div>
       <form id="observer-form" class="settings-panel" hidden>

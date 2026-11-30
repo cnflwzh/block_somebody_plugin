@@ -1,3 +1,4 @@
+import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -27,6 +28,7 @@ test("saved media-vetoed score is re-evaluated once without Jev or duplicate job
   const sender = { id: "fixture", url: "https://x.com/home", tab: { id: 1 } };
   const rpc = (type, payload = {}) => new Promise((resolve, reject) => receive({ type, ...payload }, sender, r => r.ok ? resolve(r.data) : reject(Error(r.error))));
   try {
+    installBilibiliHost();
     await import("../src/background.js");
     const request = { sessionId: session.id, account: "viewer", reply, ancestors: [] };
     const result = await rpc("CLASSIFY", request);

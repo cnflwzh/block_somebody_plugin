@@ -85,6 +85,14 @@ const replyPreview = mountReplyPreview();
   const setLabel = (id, value) => setNodeText($(id), value);
   setLabel("extension-version", `v${chrome.runtime.getManifest().version}`);
   const params = new URLSearchParams(location.search);
+  const sharedOnly = params.get("shared") === "1" && params.get("site") === "bilibili";
+  document.body.classList.toggle("shared-settings", sharedOnly);
+  $("shared-heading").hidden = !sharedOnly;
+  $("shared-back").onclick = () => {
+    const url = new URL("bilibili.html?view=rules&site=bilibili", location.href);
+    for (const key of ["popup", "theme"]) if (params.has(key)) url.searchParams.set(key, params.get(key));
+    location.href = url.href;
+  };
   if (params.has("embedded")) document.body.classList.add("embedded");
   // Reuse the manager in Chrome's toolbar popup without changing the in-page drawer or options page.
   if (params.has("popup")) { document.documentElement.classList.add("popup"); document.body.classList.add("popup"); }
@@ -94,9 +102,9 @@ const replyPreview = mountReplyPreview();
   let settingTab = "general", observerFilter = "all", observerLimit = 30, observerDirty = false, generalDirty = false;
   let filter = "all", limit = 20, settingsDirty = false, settingsLoaded = false, modelDirty = false, modelLoaded = false, loading = false, reloadAgain = false, toastTimer, refreshTimer;
   let account = params.get("account") || "";
-  const drafts = createSettingsDrafts();
+  const drafts = createSettingsDrafts(localStorage, sharedOnly ? "blocksb.shared-settings-drafts.v1" : undefined);
   let draftsRestored = false, seedLoaded = false, onboardingOpened = false;
-  const preferenceKey = "blocksb.manager-view.v1";
+  const preferenceKey = sharedOnly ? "blocksb.shared-view.v1" : "blocksb.manager-view.v1";
   let remembered = {};
   try { remembered = JSON.parse(localStorage.getItem(preferenceKey) || "{}"); } catch { /* Preferences are optional. */ }
   if (!params.has("tab") && ["dashboard", "observer", "history", "whitelist", "name-rules", "normal-accounts", "model", "settings"].includes(remembered?.tab)) currentTab = remembered.tab === "model" ? "settings" : remembered.tab;
@@ -142,6 +150,7 @@ const replyPreview = mountReplyPreview();
   }
   document.querySelectorAll("[data-tab]").forEach(b => { b.onclick = () => tab(b.dataset.tab); });
   function settingsTab(value) {
+    if (sharedOnly) value = "general";
     const changedSection = settingTab !== value;
     settingTab = value;
     rememberView();
@@ -596,7 +605,7 @@ const replyPreview = mountReplyPreview();
       if (!await permission) throw new Error(t("ui_access_to_this_api_endpoint_was_not_granted_settings_were"));
       await send("SAVE_MODEL_CONFIG", { value: secret, config });
       $("api-key").value = ""; $("api-key").type = "password"; setLabel("reveal-key", t("ui_show"));
-      modelDirty = false; modelLoaded = false; toggleModel(false); await refresh(); setLabel("model-feedback", t("ui_saved_and_connected"));
+      modelDirty = false; modelLoaded = false; toggleModel(false); await refresh(); setLabel("model-feedback", t("ui_saved_and_connected")); toast(t("ui_saved_and_connected"));
       $("discard-model").hidden = true;
     } finally { fields.forEach(n => { n.disabled = false; }); setLabel("save-key", t("ui_save_and_connect")); }
   }); };
@@ -653,7 +662,7 @@ const replyPreview = mountReplyPreview();
     settingsDirty = false; settingsLoaded = false; await refresh(); setLabel("settings-feedback", t("ui_saved"));
   }); };
   $("general-form").onsubmit = e => { e.preventDefault(); run(e.submitter, async () => {
-    await send("SAVE_SETTINGS", { value: { language: $("language").value, blockHiddenText: $("block-hidden-text").checked, cacheLimit: Number($("cache-limit").value), animation: true, animationEffect: document.querySelector('[name="animation-effect"]:checked').value, reducedMotion: $("reduced-motion").checked } });
+    await send("SAVE_SETTINGS", { value: sharedOnly ? { cacheLimit: Number($("cache-limit").value) } : { language: $("language").value, blockHiddenText: $("block-hidden-text").checked, cacheLimit: Number($("cache-limit").value), animation: true, animationEffect: document.querySelector('[name="animation-effect"]:checked').value, reducedMotion: $("reduced-motion").checked } });
     drafts.clear("general"); $("discard-general").hidden = true;
     generalDirty = false; await refresh(); setLabel("general-feedback", t("ui_saved"));
   }); };
@@ -846,6 +855,7 @@ const replyPreview = mountReplyPreview();
       $("onboarding").hidden = state.settings.configured || ["settings", "name-rules", "normal-accounts", "model"].includes(currentTab);
       $("service-error").hidden = !(state.queueError || state.queueNotice || state.modelError);
       setLabel("service-error-text", [state.modelError, state.queueError, state.queueNotice].filter(Boolean).map(value => String(value)).join(" "));
+      setLabel("connection-model", state.settings.model || "Jev");
       setLabel("key-status", state.settings.configured ? t("ui_observer_connected") : t("ui_not_connected"));
       $("key-status").className = `status ${state.settings.configured ? "connected" : ""}`;
       $("remove-key").hidden = !state.settings.configured;
@@ -898,7 +908,10 @@ const replyPreview = mountReplyPreview();
         for (const id of ["high", "confidence"]) setLabel(id + "-out", `${$(id).value}%`);
       }
       updateObserverMode();
-      renderHistory(); renderWhitelist(); renderObservers(); renderNameRules();
+      if (currentTab === "history") renderHistory();
+      if (currentTab === "whitelist") renderWhitelist();
+      if (currentTab === "observer") renderObservers();
+      if (currentTab === "name-rules") renderNameRules();
       if (currentTab === "dashboard") renderDashboard(state);
       if (state.settings.needsOnboarding && !onboardingOpened) { onboardingOpened = true; guide.open(); }
       setLabel("global-state-label", t(state.settings.paused ? "ui_paused" : state.modelError || state.queueError ? "ui_needs_attention" : "dash_running"));

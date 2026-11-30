@@ -1,3 +1,4 @@
+import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -29,6 +30,7 @@ test("model configuration saves atomically and never restores stale keys/setting
   const config = { endpoint: "https://model.example/api", model: "custom/jev", customPrompt: "按回复的主要观点判断立场。" };
   const waitFor = async count => { for (let i = 0; i < 100 && waiting.length < count; i++) await new Promise(r => setTimeout(r, 2)); assert.equal(waiting.length, count); };
   try {
+    installBilibiliHost();
     await import("../src/background.js");
     await t.test("changing origin requires a newly entered key", async () => {
       await assert.rejects(rpc("SAVE_MODEL_CONFIG", { config }), /重新输入/);

@@ -1,3 +1,4 @@
+import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -48,6 +49,7 @@ test("worker recovery preserves unknown block outcomes and their reconciliation 
   const job = id => data.state.jobs.find(j => j.id === id);
   const record = id => data.state.history.find(h => h.id === id);
   try {
+    installBilibiliHost();
     await import("../src/background.js");
     await rpc("SNAPSHOT");
     await t.test("unsent work resumes, while interrupted and legacy unknown work requires verification", async () => {

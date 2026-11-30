@@ -1,3 +1,4 @@
+import { handleBilibili, initializeBilibili } from "./bilibili/service.js";
 import { getReviewRule, normalizeReviewRule } from "./lib/observer-review-rule.js";
 import { createSubscriptionService } from "./lib/filter-subscriptions.js";
 import { LEGAL_VERSION } from "./lib/legal.js";
@@ -1614,10 +1615,15 @@ async function handle(message, sender) {
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message?.target === "filter-offscreen") return;
-  if (["STATE_CHANGED", "EXECUTE_ACTION", "GET_VIEWER", "INSPECT_TARGET"].includes(message?.type)) return;
+  if (["STATE_CHANGED", "BILI_CHANGED", "EXECUTE_ACTION", "GET_VIEWER", "INSPECT_TARGET"].includes(message?.type)) return;
+  if (typeof message?.type === "string" && message.type.startsWith("BILI_")) {
+    handleBilibili(message, sender).then(data => respond({ ok: true, data }), e => respond({ ok: false, error: e.message || "B 站操作失败" }));
+    return true;
+  }
   handle(message, sender).then(data => respond({ ok: true, data }), e => respond({ ok: false, error: e.message || t("ui_action_failed") }));
   return true;
 });
+initializeBilibili();
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === "blocksb-subscriptions") void subscriptions.due().catch(() => {});
   if (alarm.name === "blocksb-queue") void drain();
