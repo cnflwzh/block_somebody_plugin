@@ -10,6 +10,10 @@ export function installBilibiliHost(host = globalThis.chrome) {
       register((...args) => { for (const callback of listeners) callback(...args); });
     };
   }
+  const isBilibiliUrl = url => {
+    try { const { hostname } = new URL(url); return hostname === "bilibili.com" || hostname.endsWith(".bilibili.com"); }
+    catch { return false; }
+  };
   const getCookie = host.cookies.get?.bind(host.cookies);
-  host.cookies.get = options => options.url?.includes("bilibili.com") ? Promise.resolve(null) : getCookie?.(options);
+  host.cookies.get = options => isBilibiliUrl(options?.url) ? Promise.resolve(null) : getCookie?.(options);
 }

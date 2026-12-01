@@ -167,10 +167,11 @@ const replyPreview = mountReplyPreview();
   }
   document.querySelectorAll("[data-setting-tab]").forEach(button => { button.onclick = () => settingsTab(button.dataset.settingTab); });
   $("connect-now").onclick = () => { tab("settings"); settingsTab("general"); };
-  const guide = mountGuide({ t, getSettings: () => state?.settings, showBanner: !sharedOnly,
+  const guide = mountGuide({ t, getSettings: () => state?.settings, showBanner: !sharedOnly, sharedOnly,
     onAccept: async () => {
       const receipt = await send("LEGAL_ACCEPT", { version: LEGAL_VERSION, accepted: true });
       state.settings.legalAcceptance = receipt; state.settings.needsOnboarding = false;
+      $("shared-legal-notice").hidden = true;
     },
     onConnect: async ({ key: secret, apiFormat, endpoint, model }) => {
       const next = updateSettings(state.settings, { apiFormat, endpoint, model });
@@ -193,6 +194,7 @@ const replyPreview = mountReplyPreview();
     }
   });
   $("replay-guide").onclick = () => guide.open();
+  $("shared-legal-open").onclick = () => guide.open();
   $("service-settings").onclick = () => { tab("settings"); settingsTab("general"); toggleModel(true); };
   $("custom-filters-enabled").onchange = () => run($("custom-filters-enabled"), async () => {
     try { await send("SAVE_SETTINGS", { value: { customFiltersEnabled: $("custom-filters-enabled").checked } }); await refresh(); }
@@ -988,6 +990,7 @@ const replyPreview = mountReplyPreview();
       $("global-pause").title = t("ui_pause_scope");
       $("service-settings").hidden = !state.modelError;
       $("onboarding").hidden = state.settings.configured || ["settings", "name-rules", "normal-accounts", "model"].includes(currentTab);
+      $("shared-legal-notice").hidden = !(sharedOnly && state.settings.needsOnboarding);
       $("service-error").hidden = !(state.queueError || state.queueNotice || state.modelError);
       setLabel("service-error-text", [state.modelError, state.queueError, state.queueNotice].filter(Boolean).map(value => String(value)).join(" "));
       const savedFormat = state.settings.apiFormat || DEFAULT_API_FORMAT;
@@ -1060,7 +1063,7 @@ const replyPreview = mountReplyPreview();
       if (currentTab === "observer") renderObservers();
       if (currentTab === "name-rules") renderNameRules();
       if (currentTab === "dashboard") renderDashboard(state);
-      if (!onboardingOpened && !sharedOnly) {
+      if (!onboardingOpened) {
         if (guide.hasDraft()) { onboardingOpened = true; guide.resume(); }
         else if (state.settings.needsOnboarding) { onboardingOpened = true; guide.open(); }
       }

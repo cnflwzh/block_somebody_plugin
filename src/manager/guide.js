@@ -6,7 +6,9 @@ const SETUP_KEY_DRAFT_KEY = "blocksb.setup-key-draft.v1";
 const DRAFT_TTL = 30 * 60 * 1000;
 /** Setup writes model configuration on Connect and selected policies on Finish.
  * Secrets are transient and buffered only in session memory when the popup closes mid-setup. */
-export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBanner = true }) {
+export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBanner = true, sharedOnly = false }) {
+  const lastStep = sharedOnly ? 0 : 4;
+  const stepKeys = sharedOnly ? ["legal_step", "setup_connect"] : ["legal_step", "setup_connect", "ui_observer_title", "block_history", "ui_display_animation", "setup_confirm"];
   const node = (tag, cls = "", text = "") => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
   const btn = (key, fn, cls = "subtle") => { const b = node("button", cls, t(key)); b.type = "button"; b.onclick = fn; return b; };
   const dialog = node("dialog", "bs-setup"), title = node("h2"), count = node("span", "muted");
@@ -52,6 +54,7 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBa
         return null;
       }
       if (!Number.isInteger(raw.step) || raw.step < 0 || raw.step > 4 || !raw.values || typeof raw.values !== "object") return null;
+      if (sharedOnly && raw.step > lastStep) return null;
       return raw;
     } catch { return null; }
   };
@@ -72,7 +75,7 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBa
       localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify({ step, values, updatedAt: Date.now() }));
     } catch { /* Keep in-memory state if storage is unavailable. */ }
   };
-  function dismiss(done) { if (busy) return; clearSecret(); stopAnimations(); clearDraft(); dialog.close(); if (done) completed(); focus?.focus(); }
+  function dismiss(done) { if (busy) return; clearSecret(); stopAnimations(); clearDraft(); dialog.close(); if (done && !sharedOnly) completed(); focus?.focus(); }
   dialog.addEventListener("cancel", e => { e.preventDefault(); dismiss(false); });
   window.addEventListener("pagehide", () => { clearSecret(); stopAnimations(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopAnimations(); });
@@ -175,10 +178,10 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBa
     stopAnimations();
     clearSecret(); fields = {}; error.textContent = ""; body.replaceChildren();
     steps.replaceChildren();
-    ["legal_step", "setup_connect", "ui_observer_title", "block_history", "ui_display_animation", "setup_confirm"].forEach((key, index) => { const item = node("li", index === step + 1 ? "active" : index < step + 1 ? "complete" : ""); item.append(node("span", "", String(index + 1)), node("small", "", t(key))); steps.append(item); });
+    stepKeys.forEach((key, index) => { const item = node("li", index === step + 1 ? "active" : index < step + 1 ? "complete" : ""); item.append(node("span", "", String(index + 1)), node("small", "", t(key))); steps.append(item); });
     skip.hidden = step === -1;
     if (step === -1) {
-      title.textContent = t("legal_title"); count.textContent = "1 / 6"; back.hidden = true;
+      title.textContent = t("legal_title"); count.textContent = `1 / ${stepKeys.length}`; back.hidden = true;
       next.textContent = t("legal_continue");
       const notice = node("div", "legal-notice");
       for (const key of LEGAL_SECTIONS) {
@@ -198,8 +201,8 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBa
       body.append(footer); checkbox.focus(); return;
     }
     next.disabled = false;
-    title.textContent = t(["setup_connect", "ui_observer_settings", "ui_support_settings", "ui_display_animation", "setup_confirm"][step]); count.textContent = `${step + 2} / 6`; back.hidden = false;
-    next.textContent = t(step === 4 ? "setup_finish" : step === 0 && !getSettings().configured ? "setup_connect_next" : "guide_next");
+    title.textContent = t(["setup_connect", "ui_observer_settings", "ui_support_settings", "ui_display_animation", "setup_confirm"][step]); count.textContent = `${step + 2} / ${stepKeys.length}`; back.hidden = false;
+    next.textContent = t(step === lastStep ? (step === 0 && !getSettings().configured ? "ui_save_and_connect" : "setup_finish") : step === 0 && !getSettings().configured ? "setup_connect_next" : "guide_next");
     body.append(node("p", "setup-page-description", t(["setup_connect_description", "setup_auto_hint", "setup_manual_stance", "setup_display_description", "setup_finish_description"][step])));
     if (step > 0 && step < 4) body.append(demo(step));
     if (step === 0) {
@@ -325,7 +328,7 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBa
       await operation;
       if (step === 0) clearSessionKey();
       busy = false;
-      if (step === 4) { for (const el of controls) el.disabled = false; clearDraft(); dismiss(true); }
+      if (step === lastStep) { for (const el of controls) el.disabled = false; clearDraft(); dismiss(true); }
       else { step++; saveDraft(); rendered = true; render(); }
     } catch (e) { error.textContent = e.message; }
     finally { busy = false; if (!rendered) for (const el of controls) el.disabled = false; }
@@ -335,7 +338,7 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBa
     if (!getSettings()) return;
     const s = getSettings();
     values = saved ? { ...defaultValues(s), ...saved.values } : defaultValues(s);
-    focus = document.activeElement; step = saved ? saved.step : -1; if (!dialog.open) dialog.showModal(); render();
+    focus = document.activeElement; step = saved && !s.needsOnboarding ? saved.step : -1; if (!dialog.open) dialog.showModal(); render();
   }
   const hasDraft = () => !!readLocalDraft();
   const resume = () => { const saved = readLocalDraft(); if (saved) open(saved); };
