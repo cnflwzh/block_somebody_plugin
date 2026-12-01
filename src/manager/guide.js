@@ -1,20 +1,31 @@
 import { LEGAL_VERSION, LEGAL_SECTIONS } from "../lib/legal.js";
+import { API_FORMATS, API_PRESETS, DEFAULT_API_FORMAT, DEFAULT_ENDPOINT, LEGACY_DEFAULT_MODELS, normalizeEndpoint } from "../lib/core.js";
 const COMPLETED = "blocksb.setup.completed.v1";
+const SETUP_DRAFT_KEY = "blocksb.setup-draft.v1";
+const SETUP_KEY_DRAFT_KEY = "blocksb.setup-key-draft.v1";
+const DRAFT_TTL = 30 * 60 * 1000;
 /** Setup writes model configuration on Connect and selected policies on Finish.
- * Secrets are transient. onConnect requests host access within the submit gesture. */
-export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
+ * Secrets are transient and buffered only in session memory when the popup closes mid-setup. */
+export function mountGuide({ t, getSettings, onConnect, onSave, onAccept, showBanner = true, sharedOnly = false }) {
+  const lastStep = sharedOnly ? 0 : 4;
+  const stepKeys = sharedOnly ? ["legal_step", "setup_connect"] : ["legal_step", "setup_connect", "ui_observer_title", "block_history", "ui_display_animation", "setup_confirm"];
   const node = (tag, cls = "", text = "") => { const n = document.createElement(tag); n.className = cls; n.textContent = text; return n; };
   const btn = (key, fn, cls = "subtle") => { const b = node("button", cls, t(key)); b.type = "button"; b.onclick = fn; return b; };
   const dialog = node("dialog", "bs-setup"), title = node("h2"), count = node("span", "muted");
   title.id = "setup-title"; dialog.setAttribute("aria-labelledby", title.id);
   const header = node("div", "bs-setup-header"), body = node("form"), footer = node("div", "bs-setup-footer"), error = node("p", "record-error");
   error.setAttribute("role", "alert");
+  // Expand collapsed details before native validation tries to focus a hidden input.
+  body.addEventListener("invalid", event => {
+    let parent = event.target.parentElement;
+    while (parent && parent !== body) { if (parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; }
+  }, true);
   const close = btn("ui_close", () => dismiss(false)), back = btn("guide_previous", () => { capture(); step--; render(-1); });
   const skip = btn("guide_skip", () => dismiss(true), "text-button");
   const next = node("button", "primary"); next.type = "submit";
   const steps = node("ol", "setup-steps");
   header.append(title, close); footer.append(skip, back, count, next); dialog.append(header, steps, body, error); document.body.append(dialog);
-  let step = 0, busy = false, values, fields = {}, notice, focus, previewMode = false;
+  let step = 0, busy = false, values, fields = {}, notice, focus;
   const animations = new Set(), timers = new Set();
   let sceneVersion = 0;
   const reduced = () => getSettings().reducedMotion && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -26,7 +37,45 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
   function later(fn, ms) { const version = sceneVersion, timer = setTimeout(() => { timers.delete(timer); if (version === sceneVersion && dialog.open && !document.hidden) fn(); }, ms); timers.add(timer); }
   const completed = () => { try { localStorage.setItem(COMPLETED, "1"); } catch {} notice?.remove(); };
   const clearSecret = () => { if (fields.key) fields.key.value = ""; };
-  function dismiss(done) { if (busy) return; clearSecret(); stopAnimations(); dialog.close(); if (done) completed(); focus?.focus(); }
+  const saveSessionKey = value => {
+    try {
+      const api = globalThis.chrome?.storage?.session;
+      if (!api) return;
+      if (value) void api.set({ [SETUP_KEY_DRAFT_KEY]: { value: String(value).slice(0, 500), updatedAt: Date.now() } }).catch(() => {});
+      else void api.remove(SETUP_KEY_DRAFT_KEY).catch(() => {});
+    } catch { /* Session draft storage is optional. */ }
+  };
+  const clearSessionKey = () => saveSessionKey("");
+  const readLocalDraft = () => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SETUP_DRAFT_KEY) || "null");
+      if (!raw || !Number.isFinite(raw.updatedAt) || Date.now() - raw.updatedAt > DRAFT_TTL) {
+        if (raw) localStorage.removeItem(SETUP_DRAFT_KEY);
+        return null;
+      }
+      if (!Number.isInteger(raw.step) || raw.step < 0 || raw.step > 4 || !raw.values || typeof raw.values !== "object") return null;
+      if (sharedOnly && raw.step > lastStep) return null;
+      return raw;
+    } catch { return null; }
+  };
+  const clearDraft = () => {
+    try { localStorage.removeItem(SETUP_DRAFT_KEY); } catch { /* Storage unavailable. */ }
+    clearSessionKey();
+  };
+  const saveDraft = () => {
+    if (step < 0 || !values) return;
+    if (step === 0 && fields.endpoint && fields.model && fields.apiFormat) {
+      values.apiFormat = fields.apiFormat.value;
+      values.endpoint = fields.endpoint.value.slice(0, 2048);
+      values.model = fields.model.value.slice(0, 100);
+      values.formatInputs = values.formatInputs || {};
+      values.formatInputs[values.apiFormat] = { endpoint: values.endpoint, model: values.model };
+    }
+    try {
+      localStorage.setItem(SETUP_DRAFT_KEY, JSON.stringify({ step, values, updatedAt: Date.now() }));
+    } catch { /* Keep in-memory state if storage is unavailable. */ }
+  };
+  function dismiss(done) { if (busy) return; clearSecret(); stopAnimations(); clearDraft(); dialog.close(); if (done && !sharedOnly) completed(); focus?.focus(); }
   dialog.addEventListener("cancel", e => { e.preventDefault(); dismiss(false); });
   window.addEventListener("pagehide", () => { clearSecret(); stopAnimations(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopAnimations(); });
@@ -35,7 +84,7 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
     input.autocomplete = "off"; input.spellcheck = false; fields[key] = input; row.append(input); return row;
   }
   function select(key, label, choices, value) {
-    if (["preset", "observerPreset", "scope", "animationEffect", "mode", "minHitsChoice"].includes(key)) {
+    if (["apiFormat", "preset", "observerPreset", "scope", "animationEffect", "mode", "minHitsChoice"].includes(key)) {
       const row = node("div", "compact-row setup-choice-row"), group = node("div", "segments"); group.style.setProperty("--choice-count", choices.length); row.append(node("span", "", t(label)), group);
       for (const [id, text] of choices) { const item = node("label"), input = node("input"); input.type = "radio"; input.name = "setup-" + key; input.value = id; input.checked = id === value; item.append(input, node("span", "", t(text))); group.append(item); }
       Object.defineProperty(group, "value", { get: () => group.querySelector("input:checked")?.value || value });
@@ -46,9 +95,17 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
     input.value = value; fields[key] = input; row.append(input); return row;
   }
   function capture() {
+    if (step === 0 && fields.apiFormat && fields.endpoint && fields.model) {
+      values.apiFormat = fields.apiFormat.value;
+      values.endpoint = fields.endpoint.value;
+      values.model = fields.model.value;
+      values.formatInputs = values.formatInputs || {};
+      values.formatInputs[values.apiFormat] = { endpoint: values.endpoint, model: values.model };
+    }
     if (step === 1) { for (const key of ["scope", "observerPreset", "mode"]) values[key] = fields[key].value; values.enabled = fields.enabled.checked; values.minHits = Number(fields.minHitsChoice.value === "custom" ? fields.minHits.value : fields.minHitsChoice.value); values.skipFollowing = fields.skipFollowing.checked; }
     if (step === 2) values.preset = fields.preset.value;
     if (step === 3) values.animationEffect = fields.animationEffect.value;
+    saveDraft();
   }
   const policies = [["careful", "ui_cautious"], ["balanced", "ui_balanced"], ["active", "ui_aggressive"], ["custom", "ui_custom"]];
   /** Match the real X thread and extension controls; only sample DOM is changed. */
@@ -121,10 +178,10 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
     stopAnimations();
     clearSecret(); fields = {}; error.textContent = ""; body.replaceChildren();
     steps.replaceChildren();
-    ["legal_step", "setup_connect", "ui_observer_title", "block_history", "ui_display_animation", "setup_confirm"].forEach((key, index) => { const item = node("li", index === step + 1 ? "active" : index < step + 1 ? "complete" : ""); item.append(node("span", "", String(index + 1)), node("small", "", t(key))); steps.append(item); });
+    stepKeys.forEach((key, index) => { const item = node("li", index === step + 1 ? "active" : index < step + 1 ? "complete" : ""); item.append(node("span", "", String(index + 1)), node("small", "", t(key))); steps.append(item); });
     skip.hidden = step === -1;
     if (step === -1) {
-      title.textContent = t("legal_title"); count.textContent = "1 / 6"; back.hidden = true;
+      title.textContent = t("legal_title"); count.textContent = `1 / ${stepKeys.length}`; back.hidden = true;
       next.textContent = t("legal_continue");
       const notice = node("div", "legal-notice");
       for (const key of LEGAL_SECTIONS) {
@@ -144,18 +201,82 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
       body.append(footer); checkbox.focus(); return;
     }
     next.disabled = false;
-    title.textContent = t(["setup_connect", "ui_observer_settings", "ui_support_settings", "ui_display_animation", "setup_confirm"][step]); count.textContent = `${step + 2} / 6`; back.hidden = false;
-    next.textContent = t(step === 4 ? "setup_finish" : step === 0 && !getSettings().configured ? "setup_connect_next" : "guide_next");
+    title.textContent = t(["setup_connect", "ui_observer_settings", "ui_support_settings", "ui_display_animation", "setup_confirm"][step]); count.textContent = `${step + 2} / ${stepKeys.length}`; back.hidden = false;
+    next.textContent = t(step === lastStep ? (step === 0 && !getSettings().configured ? "ui_save_and_connect" : "setup_finish") : step === 0 && !getSettings().configured ? "setup_connect_next" : "guide_next");
     body.append(node("p", "setup-page-description", t(["setup_connect_description", "setup_auto_hint", "setup_manual_stance", "setup_display_description", "setup_finish_description"][step])));
     if (step > 0 && step < 4) body.append(demo(step));
     if (step === 0) {
-      if (getSettings().configured) body.append(node("p", "bs-setup-connected", t("ui_saved_and_connected")));
-      body.append(field("key", "api_key", "password", "")); fields.key.required = !getSettings().configured; fields.key.maxLength = 500;
-      fields.key.placeholder = t(getSettings().configured ? "ui_leave_blank_to_keep_the_saved_key" : "ui_enter_api_key");
+      const current = getSettings(), currentFormat = API_FORMATS.includes(current.apiFormat) ? current.apiFormat : DEFAULT_API_FORMAT;
+      const resolvedDefaultModel = format => {
+        const preset = API_PRESETS[format] || API_PRESETS[DEFAULT_API_FORMAT];
+        if (format === currentFormat && current.model && !(!current.configured && LEGACY_DEFAULT_MODELS.includes(current.model) && (!current.endpoint || current.endpoint === DEFAULT_ENDPOINT))) {
+          return current.model;
+        }
+        return preset.model;
+      };
+      const resolvedDefaultEndpoint = format => format === currentFormat && current.endpoint ? current.endpoint : (API_PRESETS[format] || API_PRESETS[DEFAULT_API_FORMAT]).endpoint;
+      let activeFormat = API_FORMATS.includes(values.apiFormat) ? values.apiFormat : currentFormat;
+      const formatInputs = values.formatInputs && typeof values.formatInputs === "object" ? values.formatInputs : {};
+      const activeEndpoint = typeof values.endpoint === "string" && values.endpoint ? values.endpoint : (formatInputs[activeFormat]?.endpoint || resolvedDefaultEndpoint(activeFormat));
+      const activeModel = typeof values.model === "string" && values.model ? values.model : (formatInputs[activeFormat]?.model || resolvedDefaultModel(activeFormat));
+      const activePreset = API_PRESETS[activeFormat] || API_PRESETS[DEFAULT_API_FORMAT];
+      formatInputs[activeFormat] = { endpoint: activeEndpoint, model: activeModel };
+      values.formatInputs = formatInputs;
+      if (current.configured) body.append(node("p", "bs-setup-connected", t("ui_saved_and_connected")));
+      body.append(select("apiFormat", "ui_api_format", [["jev", "ui_api_format_jev"], ["openai_decisions", "ui_api_format_openai_decisions"]], activeFormat));
+      const keyRow = node("div", "bs-setup-field"), keyLabel = node("label", "", t("api_key")), keyAction = node("div", "input-action"), keyInput = node("input");
+      keyInput.id = "setup-api-key"; keyLabel.htmlFor = keyInput.id;
+      keyInput.type = "password"; keyInput.autocomplete = "off"; keyInput.spellcheck = false; keyInput.maxLength = 500;
+      const reveal = btn("ui_show", () => {
+        const show = keyInput.type === "password"; keyInput.type = show ? "text" : "password"; reveal.textContent = t(show ? "ui_hide" : "ui_show");
+      });
+      keyAction.append(keyInput, reveal); keyRow.append(keyLabel, keyAction); fields.key = keyInput; body.append(keyRow);
       const advanced = node("details"), summary = node("summary", "", t("setup_endpoint_model")); advanced.append(summary);
-      advanced.append(field("endpoint", "ui_api_endpoint", "url", getSettings().endpoint), field("model", "ui_model", "text", getSettings().model));
-      fields.endpoint.required = true; fields.endpoint.maxLength = 2048; fields.model.required = true; fields.model.maxLength = 100;
+      advanced.append(field("endpoint", "ui_api_endpoint", "url", activeEndpoint), field("model", "ui_model", "text", activeModel));
+      fields.endpoint.required = true; fields.endpoint.maxLength = 2048; fields.endpoint.placeholder = activePreset.endpoint;
+      fields.model.required = true; fields.model.maxLength = 100; fields.model.placeholder = activePreset.model;
+      const updateKeyRequirement = () => {
+        let changedOrigin = false;
+        try { changedOrigin = new URL(normalizeEndpoint(fields.endpoint.value)).origin !== new URL(current.endpoint || DEFAULT_ENDPOINT).origin; } catch { /* Native/backend validation reports invalid URLs. */ }
+        fields.key.required = !current.configured || changedOrigin;
+        fields.key.placeholder = t(changedOrigin ? "ui_enter_this_service_s_api_key" : current.configured ? "ui_leave_blank_to_keep_the_saved_key" : "ui_enter_api_key");
+      };
+      fields.apiFormat.onchange = () => {
+        formatInputs[activeFormat] = { endpoint: fields.endpoint.value, model: fields.model.value };
+        const nextFormat = fields.apiFormat.value, nextPreset = API_PRESETS[nextFormat] || API_PRESETS[DEFAULT_API_FORMAT];
+        activeFormat = nextFormat;
+        const remembered = formatInputs[nextFormat];
+        if (remembered) {
+          fields.endpoint.value = remembered.endpoint;
+          fields.model.value = remembered.model;
+        } else if (current.configured && nextFormat === currentFormat) {
+          fields.endpoint.value = current.endpoint || nextPreset.endpoint;
+          fields.model.value = current.model || nextPreset.model;
+        } else {
+          fields.endpoint.value = nextPreset.endpoint;
+          fields.model.value = nextPreset.model;
+        }
+        formatInputs[nextFormat] = { endpoint: fields.endpoint.value, model: fields.model.value };
+        fields.endpoint.placeholder = nextPreset.endpoint; fields.model.placeholder = nextPreset.model;
+        updateKeyRequirement();
+        saveDraft();
+      };
+      fields.key.oninput = () => { saveSessionKey(fields.key.value); };
+      fields.endpoint.oninput = () => { formatInputs[activeFormat] = { endpoint: fields.endpoint.value, model: fields.model.value }; updateKeyRequirement(); saveDraft(); };
+      fields.model.oninput = () => { formatInputs[activeFormat] = { endpoint: fields.endpoint.value, model: fields.model.value }; saveDraft(); };
+      updateKeyRequirement();
       body.append(advanced);
+      void globalThis.chrome?.storage?.session?.get?.(SETUP_KEY_DRAFT_KEY).then(result => {
+        const savedKey = result?.[SETUP_KEY_DRAFT_KEY];
+        if (!savedKey || typeof savedKey.value !== "string" || Date.now() - savedKey.updatedAt > DRAFT_TTL) {
+          if (savedKey) clearSessionKey();
+          return;
+        }
+        if (dialog.open && step === 0 && fields.key === keyInput && !keyInput.value) {
+          keyInput.value = savedKey.value.slice(0, 500);
+          updateKeyRequirement();
+        }
+      }).catch(() => {});
     } else if (step === 1) {
       const row = node("label", "switch-row", t("setup_auto_observe")), toggle = node("input"); toggle.type = "checkbox"; toggle.checked = values.enabled; toggle.setAttribute("role", "switch"); fields.enabled = toggle; row.append(toggle); body.append(row);
       body.append(select("scope", "ui_observer_scope", [["blue", "ui_observer_blue"], ["all", "ui_observer_all"]], values.scope));
@@ -165,10 +286,12 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
       const followingRow = node("label", "switch-row", t("ui_skip_following")), following = node("input"); following.type="checkbox"; following.setAttribute("role","switch"); following.checked=values.skipFollowing; fields.skipFollowing=following; followingRow.append(following); body.append(followingRow);
       const policy = select("observerPreset", "ui_detection_policy", policies, values.observerPreset); policy.hidden = values.mode === "combined"; body.append(policy);
       const updateMode = () => { policy.hidden = fields.mode.value === "combined"; countChoice.hidden = fields.mode.value === "combined"; customCount.hidden = fields.mode.value === "combined" || fields.minHitsChoice.value !== "custom"; fields.minHits.disabled = customCount.hidden; };
-      fields.mode.onchange = updateMode; fields.minHitsChoice.onchange = updateMode; updateMode();
+      fields.mode.onchange = () => { updateMode(); capture(); }; fields.minHitsChoice.onchange = () => { updateMode(); capture(); }; updateMode();
+      body.onchange = body.oninput = () => { if (step > 0 && step < 4) capture(); };
 
     } else if (step === 2) {
       body.append(select("preset", "ui_support_settings", policies, values.preset));
+      body.onchange = () => capture();
 
     } else if (step === 3) {
       body.append(select("animationEffect", "ui_delete_effect", [["fly", "ui_fly_to_trash"], ["particles", "ui_particle_dissolve"]], values.animationEffect));
@@ -188,47 +311,41 @@ export function mountGuide({ t, getSettings, onConnect, onSave, onAccept }) {
     }
   }
   body.onsubmit = async event => {
-    event.preventDefault(); if (busy || previewMode) return; capture();
-    let operation;
+    event.preventDefault(); if (busy) return; capture();
+    let operation, rendered = false;
+    const controls = [...dialog.querySelectorAll("button,input,select")].filter(el => !el.disabled);
     try {
       if (step === -1) {
         if (!fields.accept.checked) return;
-        busy = true; next.disabled = true; await onAccept(); busy = false; step = 0; render(); return;
+        busy = true; next.disabled = true; await onAccept(); busy = false; step = 0; rendered = true; render(); return;
       }
-      if (step === 0 && (!getSettings().configured || fields.key.value || fields.endpoint.value !== getSettings().endpoint || fields.model.value !== getSettings().model)) {
-        operation = onConnect({ key: fields.key.value, endpoint: fields.endpoint.value, model: fields.model.value });
+      const current = getSettings();
+      if (step === 0 && (!current.configured || fields.key.value || fields.apiFormat.value !== (current.apiFormat || DEFAULT_API_FORMAT) || fields.endpoint.value !== current.endpoint || fields.model.value !== current.model)) {
+        operation = onConnect({ key: fields.key.value, apiFormat: fields.apiFormat.value, endpoint: fields.endpoint.value, model: fields.model.value });
       } else if (step === 4) operation = onSave(values);
       busy = true; error.textContent = "";
-      for (const el of dialog.querySelectorAll("button,input,select")) el.disabled = true;
+      for (const el of controls) el.disabled = true;
       await operation;
+      if (step === 0) clearSessionKey();
       busy = false;
-      if (step === 4) dismiss(true); else { step++; render(); }
+      if (step === lastStep) { for (const el of controls) el.disabled = false; clearDraft(); dismiss(true); }
+      else { step++; saveDraft(); rendered = true; render(); }
     } catch (e) { error.textContent = e.message; }
-    finally { busy = false; for (const el of dialog.querySelectorAll("button,input,select")) el.disabled = false; }
+    finally { busy = false; if (!rendered) for (const el of controls) el.disabled = false; }
   };
-  function open() {
+  const defaultValues = s => ({ minHits: s.observer?.minHits || 3, skipFollowing: s.observer?.skipFollowing !== false, enabled: !!s.observer?.enabled, scope: s.observer?.scope || "blue", observerPreset: s.observer?.preset || "careful", mode: s.observer?.mode || "cumulative", preset: s.preset || "careful", animationEffect: s.animationEffect || "fly" });
+  function open(saved = null) {
     if (!getSettings()) return;
-    const s = getSettings(); values = { minHits: s.observer?.minHits || 3, skipFollowing: s.observer?.skipFollowing !== false, enabled: !!s.observer?.enabled, scope: s.observer?.scope || "blue", observerPreset: s.observer?.preset || "careful", mode: s.observer?.mode || "cumulative", preset: s.preset || "careful", animationEffect: s.animationEffect || "fly" };
-    focus = document.activeElement; step = -1; previewMode = false; if (!dialog.open) dialog.showModal(); render();
+    const s = getSettings();
+    values = saved ? { ...defaultValues(s), ...saved.values } : defaultValues(s);
+    focus = document.activeElement; step = saved && !s.needsOnboarding ? saved.step : -1; if (!dialog.open) dialog.showModal(); render();
   }
+  const hasDraft = () => !!readLocalDraft();
+  const resume = () => { const saved = readLocalDraft(); if (saved) open(saved); };
   let done = false; try { done = localStorage.getItem(COMPLETED) === "1"; } catch {}
-  if (!done) {
-    notice = node("div", "bs-setup-entry"); notice.append(btn("setup_start", open, "text-button"), btn("guide_skip", completed, "text-button"));
+  if (!done && showBanner) {
+    notice = node("div", "bs-setup-entry"); notice.append(btn("setup_start", () => open(), "text-button"), btn("guide_skip", completed, "text-button"));
     document.querySelector(".topbar")?.after(notice);
   }
-  function preview(effect) {
-    focus = document.activeElement; clearSecret(); previewMode = true; fields = {}; error.textContent = ""; body.replaceChildren(); title.textContent = t("ui_preview_animation");
-    const sample = node("div", "bs-setup-sample", "block s.b."), play = btn("guide_replay", () => {
-      stopAnimations(); body.querySelectorAll(".setup-particle").forEach(p => p.remove());
-      const reduce = getSettings().reducedMotion && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const animate = (el, frames, options) => { const a = el.animate(frames, options); animations.add(a); a.finished.then(() => { animations.delete(a); if (el !== sample) el.remove(); }, () => { animations.delete(a); if (el !== sample) el.remove(); }); };
-      if (effect === "particles" && !reduce) for (let i = 0; i < 24; i++) {
-        const p = node("span", "setup-particle"); sample.append(p);
-        animate(p, [{ opacity: 1 }, { opacity: 0, transform: `translate(${(i % 7 - 3) * 28}px,${-25 - i * 4}px) scale(.1)` }], { duration: 700 });
-      }
-      animate(sample, effect === "particles" ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0, transform: "translate(100px,-40px) scale(.1)" }], { duration: reduce ? 1 : 700 });
-    });
-    body.append(sample, play); if (!dialog.open) dialog.showModal(); play.focus();
-  }
-  return { open, preview };
+  return { open, resume, hasDraft };
 }

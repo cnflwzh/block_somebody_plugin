@@ -222,9 +222,6 @@
   "ui_auto_hide": {
     "message": "自動非表示："
   },
-  "ui_auto_hide_replies": {
-    "message": "返信を自動で非表示"
-  },
   "ui_auto_hide_threshold_must_be_below_the_auto_block_threshold": {
     "message": "自動非表示のしきい値は、自動ブロックより低くしてください。"
   },
@@ -245,9 +242,6 @@
   },
   "ui_background_interrupted_before_submission_you_can_retry": {
     "message": "送信前にバックグラウンド処理が中断されました。再試行できます。"
-  },
-  "ui_background_interrupted_before_the_final_http_response_no_automatic_retry": {
-    "message": "バックグラウンド処理が中断され、最終 HTTP 応答を受信できませんでした。自動再試行はせず、履歴での確認を待ちます。"
   },
   "ui_background_interrupted_result_unknown_verify_the_status_before_retrying": {
     "message": "バックグラウンド処理が中断され、結果は不明です。履歴で状態を確認してから再試行してください。"
@@ -512,9 +506,6 @@
       }
     }
   },
-  "ui_configured": {
-    "message": "設定済み"
-  },
   "ui_confirm": {
     "message": "確認"
   },
@@ -581,9 +572,6 @@
   "ui_custom": {
     "message": "カスタム"
   },
-  "ui_customize_prompt": {
-    "message": "プロンプトをカスタマイズ ↗"
-  },
   "ui_decision_details": {
     "message": "判定の根拠"
   },
@@ -632,9 +620,6 @@
   "ui_enter_the_full_https_api_endpoint": {
     "message": "HTTPS の API エンドポイントを省略せず入力してください。"
   },
-  "ui_enter_the_full_https_url_of_a_jev_compatible_endpoint": {
-    "message": "Jev 互換 API の HTTPS URL を省略せず入力してください。"
-  },
   "ui_enter_this_service_s_api_key": {
     "message": "このサービスの API キーを入力"
   },
@@ -654,9 +639,6 @@
   },
   "ui_expanded_request_too_large_reduce_repeated_variables_or_shorten_the": {
     "message": "変数展開後のリクエストが大きすぎます。変数の重複を減らすか、テンプレートを短くしてください。"
-  },
-  "ui_expands_variables_locally_without_calling_an_api": {
-    "message": "ローカルプレビュー。API は呼び出しません。"
   },
   "ui_export": {
     "message": "エクスポート"
@@ -725,20 +707,6 @@
   },
   "ui_hide_details": {
     "message": "詳細を閉じる"
-  },
-  "ui_hide_range": {
-    "message": "非表示の範囲：$v0$% ≤ $v1$ < $v2$%",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      },
-      "v2": {
-        "content": "$3"
-      }
-    }
   },
   "ui_history_has_reached_5_000_records_export_and_clear_completed": {
     "message": "履歴が5,000件に達しました。エクスポートして完了済みの記録を削除してください。"
@@ -843,9 +811,6 @@
   "ui_jev_rate_limit_reached_analysis_paused_retry_later": {
     "message": "Jev のレート制限で分析を一時停止しました。後でもう一度お試しください。"
   },
-  "ui_jev_request_cache": {
-    "message": "Jev リクエストのキャッシュ"
-  },
   "ui_jev_response_interrupted_reply_left_unchanged": {
     "message": "Jev の応答が途切れました。返信はそのまま表示します。"
   },
@@ -939,9 +904,6 @@
     }
   },
   "ui_needs_attention": {
-    "message": "要対応"
-  },
-  "ui_needs_attention_2": {
     "message": "要対応"
   },
   "ui_needs_attention_open_trash": {
@@ -1086,17 +1048,6 @@
   "ui_option_probabilities": {
     "message": "項目の確率"
   },
-  "ui_options_blocking_options": {
-    "message": "$v0$ 項目・ブロック対象 $v1$ 項目",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_original_author": {
     "message": "元のポストの投稿者"
   },
@@ -1111,9 +1062,6 @@
   },
   "ui_page_closed_or_connection_lost_verify_the_outcome": {
     "message": "ページが閉じられたか接続が切れました。結果を確認してください。"
-  },
-  "ui_page_experience": {
-    "message": "ページの表示"
   },
   "ui_particle_dissolve": {
     "message": "粒子になって消える"
@@ -1224,9 +1172,6 @@
       }
     }
   },
-  "ui_reply_removal_animation": {
-    "message": "返信を消すアニメーション"
-  },
   "ui_reply_that_triggered_the_decision": {
     "message": "判定の対象となった返信"
   },
@@ -1296,9 +1241,6 @@
   "ui_select_at_least_one_option_that_triggers_blocking": {
     "message": "ブロック対象の項目を1つ以上選んでください。"
   },
-  "ui_select_categories_that_may_trigger_blocking_both_the_chosen_category": {
-    "message": "ブロック対象の分類を選んでください。選ばれた分類の確率とモデルの確信度の両方が、設定したしきい値を満たす必要があります。"
-  },
   "ui_selected_original_post": {
     "message": "選択した元のポスト"
   },
@@ -1321,9 +1263,6 @@
         "content": "$1"
       }
     }
-  },
-  "ui_show_entered_key": {
-    "message": "入力したキーを表示"
   },
   "ui_show_more_accounts": {
     "message": "アカウントをさらに表示"
@@ -1370,9 +1309,6 @@
     "message": "送信済み"
   },
   "ui_submitted_blocked": {
-    "message": "送信・ブロック済み"
-  },
-  "ui_submitted_blocked_2": {
     "message": "送信・ブロック済み"
   },
   "ui_submitting": {
@@ -1813,17 +1749,6 @@
       }
     }
   },
-  "observer_content_reason": {
-    "message": "$v0$ · $v1$",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_observer_title": {
     "message": "AIスパム対策"
   },
@@ -1835,9 +1760,6 @@
   },
   "ui_observer_search": {
     "message": "アカウントを検索"
-  },
-  "ui_observer_adjust": {
-    "message": "判定設定を変更"
   },
   "ui_general_settings": {
     "message": "一般設定"
@@ -1887,41 +1809,14 @@
   "ui_observer_hits": {
     "message": "疑わしい返信"
   },
-  "ui_observer_threads": {
-    "message": "異なる元のポスト"
-  },
-  "ui_observer_rate": {
-    "message": "直近の該当率"
-  },
   "ui_observer_items": {
     "message": "件"
-  },
-  "ui_observer_recent_hint": {
-    "message": "直近5件の有効な判定で計算"
-  },
-  "ui_observer_retention": {
-    "message": "判定記録の保存期間"
-  },
-  "ui_observer_daily": {
-    "message": "1日の分析上限"
-  },
-  "ui_observer_days_7": {
-    "message": "7日"
-  },
-  "ui_observer_days_30": {
-    "message": "30日"
-  },
-  "ui_observer_days_90": {
-    "message": "90日"
   },
   "ui_observer_markers": {
     "message": "判定ラベルを表示"
   },
   "ui_observer_mask": {
     "message": "ブロック前に疑わしい返信を覆う"
-  },
-  "ui_observer_advanced": {
-    "message": "詳細ルール"
   },
   "ui_probability_range": {
     "message": "支持確率の範囲"
@@ -2007,9 +1902,6 @@
   "ui_observer_single_threshold": {
     "message": "返信ごとの疑い判定のしきい値"
   },
-  "ui_observer_invalid_rule": {
-    "message": "50〜100の範囲で確率を入力してください。"
-  },
   "ui_observer_connected": {
     "message": "接続済み"
   },
@@ -2054,9 +1946,6 @@
   "observer_error_settings": {
     "message": "AIスパム対策の設定が無効です。入力値を確認してください。"
   },
-  "observer_error_threads": {
-    "message": "元のポストの必要数は、疑わしい返信の必要数以下にしてください。"
-  },
   "observer_error_prompt": {
     "message": "プロンプトは12,000文字以内のテキストにしてください。"
   },
@@ -2068,9 +1957,6 @@
   },
   "observer_error_database_unavailable": {
     "message": "観察記録データベースを開けませんでした。"
-  },
-  "observer_error_transaction": {
-    "message": "観察記録データベースの処理に失敗しました。再試行してください。"
   },
   "ui_cache": {
     "message": "キャッシュ"
@@ -2107,9 +1993,6 @@
   "ui_observer_count_evidence": {
     "message": "疑わしい返信として記録"
   },
-  "ui_observer_rule_selection": {
-    "message": "複数選択可。累積条件を満たすとブロックします。"
-  },
   "ui_observer_beta_notice": {
     "message": "ベータ版：誤検出や見逃しが発生する場合があります。"
   },
@@ -2118,15 +2001,6 @@
   },
   "ui_name_rules": {
     "message": "カスタムフィルター"
-  },
-  "ui_name_rule_bnb": {
-    "message": "表示名に BNB を含むアカウントをブロック"
-  },
-  "ui_name_rule_ai": {
-    "message": "名前に漢字と独立した AI 表記を含む"
-  },
-  "ui_name_rules_hint": {
-    "message": "閲覧した返信が対象です。許可リスト、フォロー中のアカウント、@grok は除外します。"
   },
   "ui_name_records": {
     "message": "一致したアカウント"
@@ -2261,9 +2135,6 @@
   "ui_filter_preview": {
     "message": "一致を確認"
   },
-  "ui_filter_try": {
-    "message": "一致をチェック"
-  },
   "ui_filter_matched": {
     "message": "ルールに一致"
   },
@@ -2344,9 +2215,6 @@
   "ui_check_connection": {
     "message": "モデル接続を確認"
   },
-  "ui_preview_animation": {
-    "message": "アニメーションをプレビュー"
-  },
   "ui_replay_guide": {
     "message": "設定ガイド"
   },
@@ -2355,33 +2223,6 @@
   },
   "ui_percent_edit": {
     "message": "クリックして割合を入力"
-  },
-  "ui_see_effect": {
-    "message": "効果を試算"
-  },
-  "ui_effect_hint": {
-    "message": "現在のモデルとプロンプトによる有効な端末内の結果だけで推計します。モデルへのリクエストやブロックは実行しません。"
-  },
-  "ui_effect_loading": {
-    "message": "端末内の結果から計算中…"
-  },
-  "ui_effect_invalid": {
-    "message": "先に設定の無効な値を修正してください。"
-  },
-  "ui_effect_unavailable": {
-    "message": "利用可能な結果がありません"
-  },
-  "ui_effect_stale": {
-    "message": "ルールが変更されています。古い下書きを破棄してから再度調整してください。"
-  },
-  "ui_effect_counts": {
-    "message": "返信$1件：一致$2件、ブロック条件を満たす返信$3件、マスク条件を満たす返信$4件。$5件の処理結果が変わります。"
-  },
-  "ui_effect_observer_counts": {
-    "message": "返信$1件：疑わしい返信$2件、累積ブロック条件を満たすアカウント$3件、マスク条件を満たす返信$4件。$5アカウントの処理結果が変わります。"
-  },
-  "ui_observer_progress": {
-    "message": "一致 $1/$2 · 元の投稿 $3/$4 · 一致率 $5%（必要な割合 $6%）"
   },
   "ui_pause_scope": {
     "message": "一時停止すると、新たな分析とブロック送信が止まります。取り消しは引き続き利用でき、送信済みのリクエストは完了する場合があります。"
@@ -2443,9 +2284,6 @@
   "setup_connect": {
     "message": "モデルに接続"
   },
-  "setup_features": {
-    "message": "機能を選択"
-  },
   "setup_confirm": {
     "message": "設定を確認"
   },
@@ -2476,44 +2314,17 @@
   "setup_demo": {
     "message": "デモ"
   },
-  "setup_sample_reply": {
-    "message": "返信"
-  },
   "setup_model_analysis": {
     "message": "分析中"
-  },
-  "setup_result": {
-    "message": "分類結果"
   },
   "setup_sample_text": {
     "message": "公園の散歩は単なる運動ではなく、脳を休ませる時間です。ルート、所要時間、天候の3つの観点で計画しましょう。リラックスと運動のどちらが目的ですか？"
   },
-  "setup_demo_probability": {
-    "message": "確率 96%"
-  },
-  "setup_demo_distribution": {
-    "message": "選択肢 A 96%\n選択肢 B 3%\n不明 1%"
-  },
-  "setup_demo_undo": {
-    "message": "元に戻す"
-  },
-  "setup_demo_removed": {
-    "message": "デモの返信を削除しました"
-  },
-  "setup_demo_reveal": {
-    "message": "非表示の返信を見る"
-  },
   "setup_demo_evidence": {
     "message": "疑わしい記録 $1/3 · デモ"
   },
-  "setup_demo_start": {
-    "message": "投稿者と支持者をブロック"
-  },
   "setup_demo_menu": {
     "message": "···"
-  },
-  "setup_demo_remove": {
-    "message": "削除アニメーションを試す"
   },
   "setup_auto_hint": {
     "message": "閲覧中の返信を自動で判定します。累積モードは返信ごとに分析し、疑わしい返信を数えます。総合モードは初めて見かけたアカウントの最近の返信をバックグラウンドで取得し、まとめて判定します。"
@@ -2551,12 +2362,6 @@
   "setup_stance_oppose": {
     "message": "私は反対です。フォローは投稿を読みたいからするもので、お返しを義務にすべきではありません。"
   },
-  "ui_observer_account_review": {
-    "message": "同じアカウントの返信をまとめて再判定"
-  },
-  "ui_observer_account_review_hint": {
-    "message": "任意機能です。追加のモデル呼び出しで最大5件の返信をまとめて再判定します。返信数と異なるポスト数の条件を満たし、判定に該当すればアカウントをブロックできます。1日の上限に含まれ、オフにすると再判定用の本文を削除します。"
-  },
   "ui_observer_review_result": {
     "message": "$1件の総合判定 · 確率 $2% · 信頼度 $3%"
   },
@@ -2584,18 +2389,6 @@
   "help_hits": {
     "message": "**同じアカウントの疑わしい返信が指定件数に達したらブロックします。** 各返信が確率と信頼度の両方の条件を満たす必要があります。\n\n1件、2件、または1〜100件を指定できます。直近30日間の異なる返信を数え、同じ返信は重複計上しません。同一スレッド内でも数えます。"
   },
-  "help_threads": {
-    "message": "**該当返信が何件の異なる元ポストに必要かを指定します。**\n\n同じスレッドは1件です。\n\n他の累計条件も必要で、高いほど厳しくなります。\n\n返信数を超える設定はできません。"
-  },
-  "help_rate": {
-    "message": "**累積専用で直近最大5件の有効判定に占める該当率です。**\n\n低信頼度と対象外の不明分類は除外し、返信数・ポスト数も必要です。"
-  },
-  "help_retention": {
-    "message": "**観察記録の保存期間です。**\n\n期限切れの記録は集計や再判定に使いませんが、ブロックは解除しません。\n\nリクエストキャッシュの30日間とは別です。"
-  },
-  "help_daily": {
-    "message": "**AI検出の実リクエスト日次上限です。**\n\n累積は個別送信ごと、総合は収集時0回・バッチ分析1回と数えます。\n\nキャッシュは除外、失敗した送信は含みます。\n\nUTC午前0時にリセットし、集団ブロックは対象外です。"
-  },
   "help_following": {
     "message": "**フォロー中のアカウントを除外し、状態不明の場合も保留します。**\n\nモジュールごとに設定します。\n\n許可リストは常に優先されます。"
   },
@@ -2604,9 +2397,6 @@
   },
   "help_observer_mask": {
     "message": "**累積専用です。**\n\n個別しきい値を満たした返信を等高マスクで隠します。\n\n個別判定のない総合では無効ですが、総合でブロック条件を満たせば削除アニメーションは動作します。"
-  },
-  "help_review": {
-    "message": "**自動観察と追加のモデル呼び出しが必要です。**\n\n最大5件、最低3件・2ポストをまとめ、高い累計設定も尊重します。\n\n件数設定が5を超えると実行しません。\n\n確率・信頼度・該当率を共用し、最低1時間と新規2件を空けます。\n\n日次上限に含み、オフで本文を削除します。"
   },
   "help_support": {
     "message": "**手動開始した集団ブロックで、支持または選択した分類に必要な確率です。**\n\n信頼度も必要です。\n\nカスタム出力で対象が変わり、高いほど厳しくなります。"
@@ -2621,7 +2411,7 @@
     "message": "**両モジュール共通のリクエストキャッシュです。**\n\n同じモデル・ルール・文脈を再利用し、30日で期限切れになります。\n\n上限超過時は古い使用順に削除します。\n\n削除しても観察記録・履歴・許可リストは残り、再リクエストには料金が発生する場合があります。"
   },
   "help_endpoint": {
-    "message": "**共通のJev互換APIエンドポイントです。**\n\nドメイン変更には対応キーとアクセス許可が必要で、選択モデルに対応している必要があります。\n\n保存時に検証リクエストを送ります。"
+    "message": "**共通のモデル API エンドポイントです。** 選択した API 形式（Jev または OpenAI Decisions API）に対応している必要があります。\n\nドメイン変更には対応キーとアクセス許可が必要で、選択モデルに対応している必要があります。\n\n保存時に検証リクエストを送ります。"
   },
   "help_model": {
     "message": "**両モジュール共通のモデル名で、エンドポイントとの互換性が必要です。**\n\n変更時はキャッシュと観察記録を区別し、古いモデルの結果を新しい累計判定に混ぜません。"
@@ -2644,9 +2434,6 @@
   "ui_combined_probability": {
     "message": "総合判定の疑い確率"
   },
-  "ui_combined_ratio": {
-    "message": "必要な該当サンプル率"
-  },
   "ui_collected_unanalysed": {
     "message": "総合判定用"
   },
@@ -2659,17 +2446,11 @@
   "help_collect_replies": {
     "message": "最近の返信を最大1〜10件使用します。文脈が欠けた返信は飛ばして探し続けます。取得できた分だけ分析し、上限までそろうのを待ちません。"
   },
-  "help_collect_threads": {
-    "message": "**必要な元ポストの数（2〜5件）。** 分析する返信数以下にしてください。\n\n同じ会話は1件として数えます。取得は最大2ページで、不足時は後から補います。"
-  },
   "help_combined_probability": {
     "message": "取得できた資料全体をモデルが分類します。選ばれたブロック対象カテゴリの確率と確信度が両方条件を満たすと、処理待ちに追加します。"
   },
   "help_combined_confidence": {
     "message": "**総合分類への確信度です。**\n\n総合確率と同時に満たした場合にブロックします。\n\n累積モードの信頼度とは別に保存します。"
-  },
-  "help_combined_ratio": {
-    "message": "**モデルに求める該当パターンのサンプル割合です。**\n\n3件で75%なら3件すべてが必要です。\n\n総合判定の基準であり、個別確率の平均や累積の直近該当率ではありません。"
   },
   "modes_title": {
     "message": "2つの判定モードの違い"
@@ -3117,5 +2898,23 @@
   },
   "ui_cumulative_prompt_editor": {
     "message": "累積判定 · カスタムプロンプト"
+  },
+  "ui_api_format": {
+    "message": "API 形式"
+  },
+  "ui_api_format_jev": {
+    "message": "Jev"
+  },
+  "ui_api_format_openai_decisions": {
+    "message": "GPT Decisions"
+  },
+  "ui_invalid_api_format": {
+    "message": "対応していない API 形式です。"
+  },
+  "ui_model_refused_reply_skipped": {
+    "message": "モデルがこの内容の判定を拒否したためスキップしました"
+  },
+  "help_api_format": {
+    "message": "**判定 API のプロトコルを選択します。**\n\n**Jev**（systemone）と OpenAI **GPT Decisions API**（/v1/decisions、例: gpt-6-luna）に対応しています。切り替えるとキャッシュと観察記録は分離されます。"
   }
 }

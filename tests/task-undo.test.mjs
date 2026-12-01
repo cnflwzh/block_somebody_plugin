@@ -1,3 +1,4 @@
+import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -35,6 +36,7 @@ test("task rollback cancels pending work, handles a sent request, and stays scop
   const rpc = (type, payload = {}, sender = ui) => new Promise((resolve, reject) => receive({ type, ...payload }, sender, result => result.ok ? resolve(result.data) : reject(Error(result.error))));
   const flush = async predicate => { for (let i = 0; i < 150; i++) { if (predicate()) return; await new Promise(resolve => originalTimeout(resolve, 2)); } assert.fail("Queue state did not settle"); };
   try {
+    installBilibiliHost();
     await import("../src/background.js");
     await rpc("TOGGLE_PAUSE"); await flush(() => !!release);
     const target = { account: "viewer", rootId: root.id };

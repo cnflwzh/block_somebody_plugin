@@ -222,9 +222,6 @@
   "ui_auto_hide": {
     "message": "Auto-hide:"
   },
-  "ui_auto_hide_replies": {
-    "message": "Auto-hide replies"
-  },
   "ui_auto_hide_threshold_must_be_below_the_auto_block_threshold": {
     "message": "Auto-hide threshold must be below the auto-block threshold."
   },
@@ -245,9 +242,6 @@
   },
   "ui_background_interrupted_before_submission_you_can_retry": {
     "message": "Background interrupted before submission. You can retry."
-  },
-  "ui_background_interrupted_before_the_final_http_response_no_automatic_retry": {
-    "message": "Background interrupted before the final HTTP response. No automatic retry; review the record manually."
   },
   "ui_background_interrupted_result_unknown_verify_the_status_before_retrying": {
     "message": "Background interrupted; result unknown. Verify the status before retrying."
@@ -512,9 +506,6 @@
       }
     }
   },
-  "ui_configured": {
-    "message": "Configured"
-  },
   "ui_confirm": {
     "message": "Confirm"
   },
@@ -581,9 +572,6 @@
   "ui_custom": {
     "message": "Custom"
   },
-  "ui_customize_prompt": {
-    "message": "Customize prompt ↗"
-  },
   "ui_decision_details": {
     "message": "Decision details"
   },
@@ -632,9 +620,6 @@
   "ui_enter_the_full_https_api_endpoint": {
     "message": "Enter the full HTTPS API endpoint."
   },
-  "ui_enter_the_full_https_url_of_a_jev_compatible_endpoint": {
-    "message": "Enter the full HTTPS URL of a Jev-compatible endpoint."
-  },
   "ui_enter_this_service_s_api_key": {
     "message": "Enter this service's API key"
   },
@@ -654,9 +639,6 @@
   },
   "ui_expanded_request_too_large_reduce_repeated_variables_or_shorten_the": {
     "message": "Expanded request too large. Reduce repeated variables or shorten the template."
-  },
-  "ui_expands_variables_locally_without_calling_an_api": {
-    "message": "Local preview. No API call."
   },
   "ui_export": {
     "message": "Export"
@@ -725,20 +707,6 @@
   },
   "ui_hide_details": {
     "message": "Hide details"
-  },
-  "ui_hide_range": {
-    "message": "Hide range: $v0$% ≤ $v1$ < $v2$%",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      },
-      "v2": {
-        "content": "$3"
-      }
-    }
   },
   "ui_history_has_reached_5_000_records_export_and_clear_completed": {
     "message": "History has reached 5,000 records. Export and clear completed records."
@@ -843,9 +811,6 @@
   "ui_jev_rate_limit_reached_analysis_paused_retry_later": {
     "message": "Jev rate limit reached. Analysis paused; retry later."
   },
-  "ui_jev_request_cache": {
-    "message": "Jev request cache"
-  },
   "ui_jev_response_interrupted_reply_left_unchanged": {
     "message": "Jev response interrupted. Reply left unchanged."
   },
@@ -939,9 +904,6 @@
     }
   },
   "ui_needs_attention": {
-    "message": "Needs attention"
-  },
-  "ui_needs_attention_2": {
     "message": "Needs attention"
   },
   "ui_needs_attention_open_trash": {
@@ -1086,17 +1048,6 @@
   "ui_option_probabilities": {
     "message": "Option probabilities"
   },
-  "ui_options_blocking_options": {
-    "message": "$v0$ options · $v1$ blocking options",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_original_author": {
     "message": "Original author"
   },
@@ -1111,9 +1062,6 @@
   },
   "ui_page_closed_or_connection_lost_verify_the_outcome": {
     "message": "Page closed or connection lost. Verify the outcome."
-  },
-  "ui_page_experience": {
-    "message": "Page experience"
   },
   "ui_particle_dissolve": {
     "message": "Particle dissolve"
@@ -1224,9 +1172,6 @@
       }
     }
   },
-  "ui_reply_removal_animation": {
-    "message": "Reply removal animation"
-  },
   "ui_reply_that_triggered_the_decision": {
     "message": "Reply that triggered the decision"
   },
@@ -1296,9 +1241,6 @@
   "ui_select_at_least_one_option_that_triggers_blocking": {
     "message": "Select at least one option that triggers blocking."
   },
-  "ui_select_categories_that_may_trigger_blocking_both_the_chosen_category": {
-    "message": "Select categories that may trigger blocking. Both the chosen category's probability and model confidence must meet your thresholds."
-  },
   "ui_selected_original_post": {
     "message": "Selected original post"
   },
@@ -1321,9 +1263,6 @@
         "content": "$1"
       }
     }
-  },
-  "ui_show_entered_key": {
-    "message": "Show entered key"
   },
   "ui_show_more_accounts": {
     "message": "Show more accounts"
@@ -1370,9 +1309,6 @@
     "message": "Submitted"
   },
   "ui_submitted_blocked": {
-    "message": "Submitted / blocked"
-  },
-  "ui_submitted_blocked_2": {
     "message": "Submitted / blocked"
   },
   "ui_submitting": {
@@ -1813,17 +1749,6 @@
       }
     }
   },
-  "observer_content_reason": {
-    "message": "$v0$ · $v1$",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_observer_title": {
     "message": "AI spam filter"
   },
@@ -1835,9 +1760,6 @@
   },
   "ui_observer_search": {
     "message": "Search accounts"
-  },
-  "ui_observer_adjust": {
-    "message": "Adjust detection settings"
   },
   "ui_general_settings": {
     "message": "General"
@@ -1887,41 +1809,14 @@
   "ui_observer_hits": {
     "message": "Suspicious replies"
   },
-  "ui_observer_threads": {
-    "message": "Distinct original posts"
-  },
-  "ui_observer_rate": {
-    "message": "Recent hit rate"
-  },
   "ui_observer_items": {
     "message": "items"
-  },
-  "ui_observer_recent_hint": {
-    "message": "Based on the latest 5 valid judgments"
-  },
-  "ui_observer_retention": {
-    "message": "Evidence retention"
-  },
-  "ui_observer_daily": {
-    "message": "Daily analysis limit"
-  },
-  "ui_observer_days_7": {
-    "message": "7 days"
-  },
-  "ui_observer_days_30": {
-    "message": "30 days"
-  },
-  "ui_observer_days_90": {
-    "message": "90 days"
   },
   "ui_observer_markers": {
     "message": "Show detection labels"
   },
   "ui_observer_mask": {
     "message": "Mask suspicious replies before blocking"
-  },
-  "ui_observer_advanced": {
-    "message": "Advanced rules"
   },
   "ui_probability_range": {
     "message": "Support probability range"
@@ -2007,9 +1902,6 @@
   "ui_observer_single_threshold": {
     "message": "Per-reply suspicion threshold"
   },
-  "ui_observer_invalid_rule": {
-    "message": "Enter a probability between 50 and 100."
-  },
   "ui_observer_connected": {
     "message": "Connected"
   },
@@ -2054,9 +1946,6 @@
   "observer_error_settings": {
     "message": "Invalid AI spam settings. Check the entered values."
   },
-  "observer_error_threads": {
-    "message": "The required number of original posts cannot exceed the suspicious reply count."
-  },
   "observer_error_prompt": {
     "message": "The prompt must be text and contain no more than 12,000 characters."
   },
@@ -2068,9 +1957,6 @@
   },
   "observer_error_database_unavailable": {
     "message": "The observation database could not be opened."
-  },
-  "observer_error_transaction": {
-    "message": "The observation database operation failed. Try again."
   },
   "ui_cache": {
     "message": "Cache"
@@ -2107,9 +1993,6 @@
   "ui_observer_count_evidence": {
     "message": "Count as suspicious evidence"
   },
-  "ui_observer_rule_selection": {
-    "message": "Select one or more. Blocking requires cumulative evidence."
-  },
   "ui_observer_beta_notice": {
     "message": "Beta: false positives and missed detections are possible."
   },
@@ -2118,15 +2001,6 @@
   },
   "ui_name_rules": {
     "message": "Custom filters"
-  },
-  "ui_name_rule_bnb": {
-    "message": "Block names containing BNB"
-  },
-  "ui_name_rule_ai": {
-    "message": "Name contains Han characters and a separate AI label"
-  },
-  "ui_name_rules_hint": {
-    "message": "Applies to replies you browse. Allowlisted accounts, followed accounts and @grok are protected."
   },
   "ui_name_records": {
     "message": "Matched accounts"
@@ -2261,9 +2135,6 @@
   "ui_filter_preview": {
     "message": "Preview match"
   },
-  "ui_filter_try": {
-    "message": "Check match"
-  },
   "ui_filter_matched": {
     "message": "Rule matched"
   },
@@ -2344,9 +2215,6 @@
   "ui_check_connection": {
     "message": "Check model connection"
   },
-  "ui_preview_animation": {
-    "message": "Preview animation"
-  },
   "ui_replay_guide": {
     "message": "Setup wizard"
   },
@@ -2355,33 +2223,6 @@
   },
   "ui_percent_edit": {
     "message": "Click to enter a percentage"
-  },
-  "ui_see_effect": {
-    "message": "Estimate impact"
-  },
-  "ui_effect_hint": {
-    "message": "Estimates use only valid local results for the current model and prompt. No model requests or blocks are performed."
-  },
-  "ui_effect_loading": {
-    "message": "Calculating from local results…"
-  },
-  "ui_effect_invalid": {
-    "message": "Correct the invalid values in settings first."
-  },
-  "ui_effect_unavailable": {
-    "message": "No usable results yet"
-  },
-  "ui_effect_stale": {
-    "message": "Rules have changed. Discard the old draft before editing again."
-  },
-  "ui_effect_counts": {
-    "message": "$1 replies: $2 matches, $3 meet block conditions, $4 meet mask conditions; $5 would be handled differently."
-  },
-  "ui_effect_observer_counts": {
-    "message": "$1 replies: $2 suspicious, $3 accounts meet cumulative block conditions, $4 replies meet mask conditions; $5 accounts would be handled differently."
-  },
-  "ui_observer_progress": {
-    "message": "Matches $1/$2 · Original posts $3/$4 · Match rate $5% (required $6%)"
   },
   "ui_pause_scope": {
     "message": "Pausing stops new analyses and block submissions. Undo remains available, and requests already sent may still complete."
@@ -2443,9 +2284,6 @@
   "setup_connect": {
     "message": "Connect model"
   },
-  "setup_features": {
-    "message": "Choose features"
-  },
   "setup_confirm": {
     "message": "Confirm settings"
   },
@@ -2476,44 +2314,17 @@
   "setup_demo": {
     "message": "Demo"
   },
-  "setup_sample_reply": {
-    "message": "Reply"
-  },
   "setup_model_analysis": {
     "message": "Analyzing"
-  },
-  "setup_result": {
-    "message": "Classification"
   },
   "setup_sample_text": {
     "message": "A park walk is not just exercise; it gives your mind breathing room. Consider three dimensions: route, duration, and weather. Are you aiming for relaxation or fitness?"
   },
-  "setup_demo_probability": {
-    "message": "Probability 96%"
-  },
-  "setup_demo_distribution": {
-    "message": "Option A 96%\nOption B 3%\nUncertain 1%"
-  },
-  "setup_demo_undo": {
-    "message": "Undo"
-  },
-  "setup_demo_removed": {
-    "message": "Demo reply removed"
-  },
-  "setup_demo_reveal": {
-    "message": "Reveal hidden reply"
-  },
   "setup_demo_evidence": {
     "message": "Suspicious records $1/3 · demo"
   },
-  "setup_demo_start": {
-    "message": "Block author and supporters"
-  },
   "setup_demo_menu": {
     "message": "···"
-  },
-  "setup_demo_remove": {
-    "message": "Try removal animation"
   },
   "setup_auto_hint": {
     "message": "Replies are checked as you browse. Cumulative mode analyzes each reply and counts suspicious ones. Combined mode fetches recent replies in the background when you first encounter an account, then assesses them together."
@@ -2551,12 +2362,6 @@
   "setup_stance_oppose": {
     "message": "I disagree. Following someone should mean you enjoy their posts, not that they owe you a follow."
   },
-  "ui_observer_account_review": {
-    "message": "Review recent replies together"
-  },
-  "ui_observer_account_review_hint": {
-    "message": "Optional; uses additional model requests. Reviews up to 5 recent replies after your reply and thread counts are met, and may block the account. Counts toward the daily limit. Turning it off deletes retained review text."
-  },
   "ui_observer_review_result": {
     "message": "Combined result: $1 replies · $2% probability · $3% confidence"
   },
@@ -2584,18 +2389,6 @@
   "help_hits": {
     "message": "**Block an account after this many qualifying replies.** Each must meet both probability and confidence thresholds.\n\nChoose 1, 2, or a custom count of 1–100. Count distinct replies from the last 30 days; repeat sightings do not count again. Replies may belong to the same thread."
   },
-  "help_threads": {
-    "message": "**Minimum distinct original posts containing qualifying replies.**\n\nSeveral replies in one thread count as one post.\n\nAll cumulative conditions must pass.\n\nHigher is stricter; this cannot exceed the reply count."
-  },
-  "help_rate": {
-    "message": "**Cumulative mode only: suspicious share of the latest five valid judgments.**\n\nLow-confidence and unselected uncertain results are excluded.\n\nReply and thread counts must also pass."
-  },
-  "help_retention": {
-    "message": "**How long observation evidence is kept locally.**\n\nExpired evidence no longer counts or enters reviews; existing blocks remain.\n\nSeparate from the request cache’s fixed 30-day lifetime."
-  },
-  "help_daily": {
-    "message": "**Daily model-request cap for AI detection.**\n\nCumulative counts each request; combined collection costs no requests and each batch counts once.\n\nCache hits are excluded; failed requests count.\n\nResets at midnight UTC.\n\nGroup-blocking tasks are separate."
-  },
   "help_following": {
     "message": "**Skip accounts you follow; wait when following status is unknown.**\n\nEach module has its own switch.\n\nThe allowlist always takes priority."
   },
@@ -2604,9 +2397,6 @@
   },
   "help_observer_mask": {
     "message": "**Cumulative mode only: mask a reply after its individual thresholds pass.**\n\nDisabled in combined mode because individual judgments do not exist.\n\nQualified combined blocks still use removal animations."
-  },
-  "help_review": {
-    "message": "**Requires observation and extra model requests.**\n\nReviews up to 5 replies, at least 3 across 2 threads, respecting higher count settings; counts above 5 prevent review.\n\nUses probability, confidence and hit ratio.\n\nAt least 1 hour and 2 new replies between reviews.\n\nCounts toward the daily limit; disabling deletes review text."
   },
   "help_support": {
     "message": "**Probability threshold for support or selected blocking categories in a task you start.**\n\nModel confidence must also pass.\n\nCustom output categories change the target.\n\nHigher is stricter."
@@ -2621,7 +2411,7 @@
     "message": "**Both modules share request caching by model, rules and context.**\n\nResults expire after 30 days; least recently used entries are evicted first.\n\nClear cache removes request results, not evidence, history or allowlist.\n\nFuture requests may cost again."
   },
   "help_endpoint": {
-    "message": "**Shared Jev-compatible API endpoint.**\n\nA new domain needs its own key and host permission, and must support the selected model.\n\nSaving sends a validation request."
+    "message": "**Shared model API endpoint.** Matches the selected API format (Jev or OpenAI Decisions API).\n\nA new domain needs its own key and host permission, and must support the selected model.\n\nSaving sends a validation request."
   },
   "help_model": {
     "message": "**Model shared by both modules; must match the endpoint.**\n\nChanging it separates cache and observation evidence so old model results are not mixed into new cumulative decisions."
@@ -2644,9 +2434,6 @@
   "ui_combined_probability": {
     "message": "Combined suspect probability"
   },
-  "ui_combined_ratio": {
-    "message": "Required sample coverage"
-  },
   "ui_collected_unanalysed": {
     "message": "Review sample"
   },
@@ -2659,17 +2446,11 @@
   "help_collect_replies": {
     "message": "Use up to 1–10 recent replies. Skip missing context and continue looking. Analyze however many usable replies are obtained; filling the limit is not required."
   },
-  "help_collect_threads": {
-    "message": "**Minimum distinct original posts (2–5).** Cannot exceed the reply count.\n\nOne conversation counts as one thread. At most two pages are fetched; if that is insufficient, processing waits."
-  },
   "help_combined_probability": {
     "message": "The model classifies all available material as a whole. The selected blocking category must meet both probability and confidence thresholds."
   },
   "help_combined_confidence": {
     "message": "**Confidence in the grouped classification.**\n\nMust pass together with combined probability before blocking.\n\nStored separately from cumulative confidence."
-  },
-  "help_combined_ratio": {
-    "message": "**Minimum sample share the model must judge as showing the pattern.**\n\nWith 3 samples at 75%, all 3 are required.\n\nThis is a grouped criterion, not an average of individual scores or cumulative recent hit ratio."
   },
   "modes_title": {
     "message": "How do the two modes work?"
@@ -3117,5 +2898,23 @@
   },
   "ui_cumulative_prompt_editor": {
     "message": "Cumulative assessment · Custom prompt"
+  },
+  "ui_api_format": {
+    "message": "API format"
+  },
+  "ui_api_format_jev": {
+    "message": "Jev"
+  },
+  "ui_api_format_openai_decisions": {
+    "message": "GPT Decisions"
+  },
+  "ui_invalid_api_format": {
+    "message": "Unsupported API format."
+  },
+  "ui_model_refused_reply_skipped": {
+    "message": "The model refused to classify this reply; reply skipped."
+  },
+  "help_api_format": {
+    "message": "**Choose the decision API protocol.**\n\nSupports **Jev** (systemone) and OpenAI **GPT Decisions API** (/v1/decisions, e.g. gpt-6-luna). Switching protocols isolates cache and observation records."
   }
 }

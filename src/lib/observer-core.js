@@ -8,13 +8,13 @@ export const OBSERVER_DEFAULTS = Object.freeze({ enabled: false, mode: "cumulati
 // Presets adjust single-reply evidence only; cumulative account conditions stay independent.
 export const OBSERVER_PRESETS = Object.freeze({ careful: Object.freeze({ threshold: 0.9, confidence: 0.8 }), balanced: Object.freeze({ threshold: 0.85, confidence: 0.75 }), active: Object.freeze({ threshold: 0.8, confidence: 0.7 }) });
 // General guidance stays in instructions; category-specific boundaries live in criteria.
-export const OBSERVER_PROMPT = "判断当前回复是否疑似AI代写，依据生成式语言组织和交互行为，不是评价内容质量，也不需要证明作者身份。优先识别被包装成口语、专业建议或精炼点评的AI内容。原帖与父回复仅作语境；未读媒体可能含评论引用的信息，不据此判编造。";
+export const OBSERVER_PROMPT = "判断当前回复是否疑似 AI 代写，依据生成式行文结构与交互模式，不评内容对错或质量。原帖与父回复仅作语境；未读媒体不作为编造依据。";
 export const OBSERVER_CRITERIA = Object.freeze({
   // Evaluate conversational structure, including concise technical replies; factual detail
   // and informal punctuation must not automatically push the result toward human_like.
-  "ai_generated": "疑似AI生成：判断生成式表达结构，不要求回复空洞或出错。重点识别：①把原帖信息压缩成一篇点评稿：密集复用数字/术语，以“不是A而是B”或对照短句提炼关键，再接确定性建议/引导追问；即使无标点、像口语，也可能是生成式摘要。②像随叫随到的咨询助手：复述问题、拆分变量、给验证流程，再索要数据或表示可以继续帮助。③先承认偏题，再改述用户目标，用二选一澄清把对话接回服务流程。④泛泛赞同后升华、百科式展开、机械纠正调侃。以上任一完整模式都可构成生成迹象，不要求几种模式同时出现。不因简短、无标点或信息准确而降低判断。尤其注意把多个数字浓缩成对照短句和一句建议的微型点评稿。",
-  "human_like": "更像自然交流：自然接话、直接反应、具体追问或纠正，重点落在交流中的某一处，而非重新包装整段内容、抽象升华或完成一套咨询流程。专业、有用、数字准确、口语化或自称有经验不算真人证据；有明显生成式组织时应选择AI类。",
-  "uncertain": "来源不明：文本极短、信息不足以判断，或主要是直接引用。若整体已呈现完整生成式点评或助手服务模式，不应仅因无法证明来源而归入不明。"
+  "ai_generated": "疑似AI生成：呈现典型生成式结构，如浓缩式点评（复用术语/数字 + “不是A而是B”对照提炼 + 建议收尾）、咨询助手套路（复述问题、拆步骤、索要信息或表态可继续帮助）、泛泛赞同后抽象升华或百科式展开；简短、口语化或信息准确不构成排除理由。",
+  "human_like": "更像自然交流：针对具体语境的自然接话、直接情绪反应、具体追问或纠错，无明显的重新包装、抽象升华或助手服务流程。",
+  "uncertain": "来源不明：内容极短、以直接引用为主，或信息不足以区分人写与 AI 代写。"
 });
 const suspect = new Set(["ai_generated"]);
 /** Return whether a target handle is the allowed platform AI; display names never grant exemption. */

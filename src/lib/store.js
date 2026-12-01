@@ -8,6 +8,7 @@ let chain = Promise.resolve();
 /** Only trusted extension contexts may access persisted data, especially the Jev secret. */
 export const ready = (async () => {
   await chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+  await chrome.storage.session?.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" }).catch(() => {});
   const { state } = await chrome.storage.local.get("state");
   cache = state || { version: 1, onboardingRequired: true, settings: { ...DEFAULTS }, whitelist: [], history: [], jobs: [], sessions: {}, nextActionAt: 0, queueError: "", modelError: "" };
   let dirty = !state;
@@ -79,4 +80,3 @@ export function change(fn, { jevKey } = {}) {
   return run;
 }
 export async function key() { await ready; return (await chrome.storage.local.get("jevKey")).jevKey || ""; }
-export async function saveKey(value) { await ready; await chrome.storage.local.set({ jevKey: value }); }

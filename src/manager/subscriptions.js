@@ -29,6 +29,7 @@ export function mountSubscriptions({ send, refresh, toast }) {
       dialog.close(); await refresh();
     }); add.className = "primary"; add.disabled = true;
     input.oninput = () => { preview = null; add.disabled = true; result.replaceChildren(); error.textContent = ""; };
+    input.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); if (!load.disabled) load.click(); } };
     const load = button(t("ui_subscription_load"), async () => {
       let url;
       try { url = subscriptionUrl(input.value.trim()); } catch { error.textContent = t("ui_subscription_url_invalid"); return; }

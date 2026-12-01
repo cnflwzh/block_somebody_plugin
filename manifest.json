@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "block somebody",
   "short_name": "block s.b.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "__MSG_extension_description__",
   "default_locale": "en",
   "minimum_chrome_version": "120",
@@ -15,6 +15,8 @@
   "host_permissions": [
     "https://x.com/*",
     "https://twitter.com/*",
+    "https://www.bilibili.com/*",
+    "https://api.bilibili.com/*",
     "https://api.typesafe.ai/*"
   ],
   "background": {
@@ -23,7 +25,7 @@
   },
   "action": {
     "default_title": "__MSG_action_title__",
-    "default_popup": "src/manager/manager.html?popup=1",
+    "default_popup": "src/manager/popup.html?popup=1",
     "default_icon": {
       "16": "assets/icons/icon-16.png",
       "20": "assets/icons/icon-20.png",
@@ -35,6 +37,17 @@
   },
   "options_page": "src/manager/manager.html",
   "content_scripts": [
+    {
+      "matches": ["https://www.bilibili.com/*"],
+      "js": ["src/bilibili/component-data.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.bilibili.com/*"],
+      "js": ["src/bilibili/actions.js", "src/bilibili/signals.js", "src/bilibili/page.js", "src/bilibili/content.js"],
+      "run_at": "document_idle"
+    },
     {
       "matches": [
         "https://x.com/*",
@@ -75,7 +88,9 @@
         "_locales/ja/messages.json",
         "_locales/ko/messages.json",
         "assets/brand.svg",
-        "src/manager/manager-start.js"
+        "src/manager/manager-start.js",
+        "src/manager/platform-menu.js",
+        "src/manager/platform.css"
       ],
       "matches": [
         "https://x.com/*",

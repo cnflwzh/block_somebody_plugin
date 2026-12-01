@@ -1,7 +1,7 @@
 import "../lib/i18n.js";
 const { t, localizeDocument } = globalThis.BlockSBI18n;
 await globalThis.BlockSBI18n.ready;
-import { RULE_VARIABLES, getAnalysisRule, normalizeRule, buildRequest } from "../lib/core.js";
+import { RULE_VARIABLES, DEFAULT_API_FORMAT, getAnalysisRule, normalizeRule, buildRequest, formatDecisionRequest } from "../lib/core.js";
 import { OBSERVER_VARIABLES, getObserverRule, normalizeObserverRule, buildObserverRequest } from "../lib/observer-core.js";
 import { getReviewRule, normalizeReviewRule, REVIEW_VARIABLES } from "../lib/observer-review-rule.js";
 import { buildAccountReviewRequest, reviewContext } from "../lib/observer-review.js";
@@ -17,7 +17,7 @@ if (observer) { const heading = document.querySelector("h1"); heading.dataset.i1
 
 // This extension-owned editor saves a typed rule, never executable code or login credentials.
 const $ = id => document.getElementById(id);
-let draft, revision = 0, model = "", mode = "visual", dirty = false, busy = false, previewRule;
+let draft, revision = 0, model = "", apiFormat = DEFAULT_API_FORMAT, mode = "visual", dirty = false, busy = false, previewRule;
 let loading = false, reloadAgain = false;
 const modes = [$("visual-mode"), $("raw-mode")];
 const actions = [$("restore-default"), $("preview-request"), $("save-rule")];
@@ -127,7 +127,7 @@ function renderPreview() {
   const parent = parentText.trim() ? { id: "100002", text: parentText, parentId: root.id } : null;
   const reply = { id: "100001", text: $("sample-reply").value, parentId: parent?.id || root.id };
   const request = combined ? buildAccountReviewRequest([{rootId:root.id,reviewContext:reviewContext(root,reply,parent?[parent]:[])}], model, {reviewRule:previewRule}) : observer ? buildObserverRequest(root, reply, parent ? [parent] : [], model, { analysisRule: previewRule }) : buildRequest(root, reply, parent, model, "", previewRule);
-  $("request-output").textContent = JSON.stringify(request, null, 2);
+  $("request-output").textContent = JSON.stringify(formatDecisionRequest(request, apiFormat), null, 2);
 }
 $("preview-request").onclick = () => {
   try { previewRule = collect(); renderPreview(); error(); $("preview-dialog").showModal(); }
@@ -167,6 +167,7 @@ async function load() {
     }
     if (busy) { reloadAgain = true; return; }
     model = latest.model;
+    apiFormat = latest.apiFormat || DEFAULT_API_FORMAT;
     if (latest.revision < revision) return;
     // Queue notifications can be frequent. Do not reset selection/scroll for an unchanged rule.
     if (draft && latest.revision === revision) return;

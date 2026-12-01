@@ -56,7 +56,7 @@ textarea {line-height:1.6;padding:12px}
 .dashboard-record .status {padding:3px 8px}
 .dashboard-actions .text-button {font-size:12px;line-height:18px;min-height:32px}
 .observer-heading {padding:16px 0;gap:12px}
-.observer-name,.record-name {font-size:14px;line-height:22px;font-weight:600}
+.observer-name {font-size:14px;line-height:22px;font-weight:600}
 .observer-summary,.observer-progress {margin-top:4px;font-size:12px;line-height:18px}
 .observer-status {font-size:16px;line-height:24px;font-weight:600}
 .observer-mode-row {padding:8px 0 16px}
@@ -101,8 +101,9 @@ textarea {line-height:1.6;padding:12px}
 .observer-beta-notice .notice-close {margin:0;align-self:center;justify-self:end}
 .segments {border-radius:8px}
 .segments label>span {min-height:32px;padding:6px 12px;font-size:14px!important;line-height:20px;font-weight:500!important}
-.threshold,#observer-form .threshold {min-height:44px;padding:10px 0;gap:12px;grid-template-columns:minmax(144px,1fr) minmax(110px,1.2fr) 44px}
+.threshold,#observer-form .threshold {min-height:44px;padding:10px 0;gap:12px;grid-template-columns:minmax(144px,1fr) minmax(110px,1.2fr) 54px}
 .threshold>label,.threshold>.settings-help-label,.threshold-label,#observer-form .threshold-label {font-size:14px!important;line-height:22px;font-weight:500}
+.threshold>label[for="high"] {display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 4px}
 .threshold>output {font-size:14px;line-height:22px;font-weight:500;text-align:right}
 .number-row {min-height:48px;padding:8px 0}
 .full-disclosure {min-height:48px;padding:12px 0}
@@ -114,7 +115,7 @@ textarea {line-height:1.6;padding:12px}
 .observer-cumulative:has(.hit-policy)>.settings-help-label h3 {font-size:14px;line-height:22px;padding:0}
 .settings-help-panel {font-size:14px;line-height:22px;padding:16px;border-radius:8px}
 .settings-help-panel strong {font-weight:600}
-#view-settings .settings-help-button {font-size:12px!important;position:relative}
+.settings-help-button {font-size:11px!important;position:relative}
 /* Enlarge the pointer target without making the question mark visually heavy. */
 .settings-help-button::after {content:"";position:absolute;inset:-5px}
 .filter-rule>summary {padding:16px 0;min-height:64px}
@@ -128,7 +129,7 @@ textarea {line-height:1.6;padding:12px}
 .editor h1 {font-size:24px;line-height:32px;font-weight:650}
 .editor h2 {font-size:16px;line-height:24px;font-weight:600}
 .editor textarea,.editor input {font-size:14px;line-height:22px}
-.editor .variables button,.editor .option-id,.editor .option-actions button {font-size:12px;line-height:18px}
+.editor .variables button {font-size:12px;line-height:18px}
 .editor .title-row {margin-bottom:24px}
 .bs-setup {padding:24px}
 .bs-setup h2 {font-size:20px;line-height:28px;font-weight:650}
@@ -151,7 +152,7 @@ textarea {line-height:1.6;padding:12px}
   .observer-cumulative:has(.hit-policy) {grid-template-columns:1fr}
   .observer-cumulative #observer-custom-hits {grid-column:1}
   #general-form .segments {min-width:0}
-  .threshold,#observer-form .threshold {grid-template-columns:minmax(120px,1fr) minmax(80px,1fr) 40px;gap:8px}
+  .threshold,#observer-form .threshold {grid-template-columns:minmax(120px,1fr) minmax(80px,1fr) 48px;gap:8px}
   .segments label>span {padding:6px 8px}
   .setup-steps {gap:4px}
 }
@@ -267,12 +268,15 @@ body.filter-editing #filter-subscriptions{display:none}
 .bs-setup .setup-choice-row>.segments label{display:flex}
 .bs-setup .setup-choice-row>.segments label>span{width:100%;height:100%;white-space:nowrap}
 /* All activity rows share columns, including rows with longer action labels. */
-#dashboard-records{display:grid;grid-template-columns:minmax(110px,1fr) minmax(180px,1.8fr) 64px 64px 36px;column-gap:8px}
+#dashboard-records{display:grid;grid-template-columns:minmax(110px,1fr) minmax(170px,1.7fr) minmax(56px,auto) minmax(56px,auto) 40px;column-gap:8px}
 #dashboard-records>.dashboard-record{grid-column:1/-1;grid-template-columns:subgrid;column-gap:8px}
+#dashboard-records>.empty-inline{grid-column:1/-1}
 .dashboard-reason{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px}
 .dashboard-sources{min-width:0}
 .dashboard-record .status{justify-self:start;white-space:normal;text-align:center}
+.dashboard-actions{justify-self:end;text-align:right}
 .dashboard-actions .text-button{white-space:normal;overflow-wrap:anywhere}
+.dashboard-time{justify-self:end;text-align:right;white-space:nowrap}
 @media(max-width:520px){
   #dashboard-records{grid-template-columns:minmax(120px,1fr) 64px 64px}
   #dashboard-records .dashboard-reason{grid-column:1/-1;grid-row:2}

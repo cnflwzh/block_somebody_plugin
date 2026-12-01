@@ -222,9 +222,6 @@
   "ui_auto_hide": {
     "message": "自动隐藏："
   },
-  "ui_auto_hide_replies": {
-    "message": "自动隐藏评论"
-  },
   "ui_auto_hide_threshold_must_be_below_the_auto_block_threshold": {
     "message": "自动隐藏概率必须低于自动屏蔽概率。"
   },
@@ -245,9 +242,6 @@
   },
   "ui_background_interrupted_before_submission_you_can_retry": {
     "message": "后台在提交操作前中断，可以重试。"
-  },
-  "ui_background_interrupted_before_the_final_http_response_no_automatic_retry": {
-    "message": "后台中断，未收到请求的最终 HTTP 结果；未自动重试，可在记录中手动处理。"
   },
   "ui_background_interrupted_result_unknown_verify_the_status_before_retrying": {
     "message": "后台中断，结果待核对。请在历史中核对状态后重试。"
@@ -512,9 +506,6 @@
       }
     }
   },
-  "ui_configured": {
-    "message": "已配置"
-  },
   "ui_confirm": {
     "message": "确认"
   },
@@ -581,9 +572,6 @@
   "ui_custom": {
     "message": "自定义"
   },
-  "ui_customize_prompt": {
-    "message": "自定义 Prompt ↗"
-  },
   "ui_decision_details": {
     "message": "判断依据"
   },
@@ -632,9 +620,6 @@
   "ui_enter_the_full_https_api_endpoint": {
     "message": "请输入完整的 HTTPS API 端点。"
   },
-  "ui_enter_the_full_https_url_of_a_jev_compatible_endpoint": {
-    "message": "填写兼容 Jev 的完整 HTTPS 接口地址。"
-  },
   "ui_enter_this_service_s_api_key": {
     "message": "输入该服务的 API Key"
   },
@@ -654,9 +639,6 @@
   },
   "ui_expanded_request_too_large_reduce_repeated_variables_or_shorten_the": {
     "message": "变量展开后的请求过大，请减少重复变量或缩短模板。"
-  },
-  "ui_expands_variables_locally_without_calling_an_api": {
-    "message": "本地预览，不调用 API。"
   },
   "ui_export": {
     "message": "导出"
@@ -725,20 +707,6 @@
   },
   "ui_hide_details": {
     "message": "收起明细"
-  },
-  "ui_hide_range": {
-    "message": "隐藏区间：$v0$% ≤ $v1$ < $v2$%",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      },
-      "v2": {
-        "content": "$3"
-      }
-    }
   },
   "ui_history_has_reached_5_000_records_export_and_clear_completed": {
     "message": "操作记录已达到 5000 条，请导出并清理已完成的记录。"
@@ -843,9 +811,6 @@
   "ui_jev_rate_limit_reached_analysis_paused_retry_later": {
     "message": "Jev 暂时限流，已暂停分析，请稍后重试。"
   },
-  "ui_jev_request_cache": {
-    "message": "Jev 请求缓存"
-  },
   "ui_jev_response_interrupted_reply_left_unchanged": {
     "message": "Jev 响应中断，评论保持原样。"
   },
@@ -940,9 +905,6 @@
   },
   "ui_needs_attention": {
     "message": "需处理"
-  },
-  "ui_needs_attention_2": {
-    "message": "需要处理"
   },
   "ui_needs_attention_open_trash": {
     "message": "任务需处理 · 打开垃圾桶查看"
@@ -1086,17 +1048,6 @@
   "ui_option_probabilities": {
     "message": "选项概率"
   },
-  "ui_options_blocking_options": {
-    "message": "$v0$ 个选项 · $v1$ 个屏蔽项",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_original_author": {
     "message": "原帖作者"
   },
@@ -1111,9 +1062,6 @@
   },
   "ui_page_closed_or_connection_lost_verify_the_outcome": {
     "message": "页面关闭或连接中断，操作结果需要核对。"
-  },
-  "ui_page_experience": {
-    "message": "页面体验"
   },
   "ui_particle_dissolve": {
     "message": "粒子消散"
@@ -1224,9 +1172,6 @@
       }
     }
   },
-  "ui_reply_removal_animation": {
-    "message": "评论移除动画"
-  },
   "ui_reply_that_triggered_the_decision": {
     "message": "触发判断的评论"
   },
@@ -1296,9 +1241,6 @@
   "ui_select_at_least_one_option_that_triggers_blocking": {
     "message": "至少勾选一个可以触发屏蔽的选项。"
   },
-  "ui_select_categories_that_may_trigger_blocking_both_the_chosen_category": {
-    "message": "勾选可触发屏蔽的类别；选中类别的概率与模型置信度均须达到设置页阈值。"
-  },
   "ui_selected_original_post": {
     "message": "选中的原帖"
   },
@@ -1321,9 +1263,6 @@
         "content": "$1"
       }
     }
-  },
-  "ui_show_entered_key": {
-    "message": "显示输入的密钥"
   },
   "ui_show_more_accounts": {
     "message": "显示更多账号"
@@ -1371,9 +1310,6 @@
   },
   "ui_submitted_blocked": {
     "message": "已提交 / 屏蔽"
-  },
-  "ui_submitted_blocked_2": {
-    "message": "已提交 / 已屏蔽"
   },
   "ui_submitting": {
     "message": "正在提交"
@@ -1813,17 +1749,6 @@
       }
     }
   },
-  "observer_content_reason": {
-    "message": "$v0$ · $v1$",
-    "placeholders": {
-      "v0": {
-        "content": "$1"
-      },
-      "v1": {
-        "content": "$2"
-      }
-    }
-  },
   "ui_observer_title": {
     "message": "屏蔽伪人"
   },
@@ -1835,9 +1760,6 @@
   },
   "ui_observer_search": {
     "message": "搜索账号"
-  },
-  "ui_observer_adjust": {
-    "message": "调整识别设置"
   },
   "ui_general_settings": {
     "message": "通用设置"
@@ -1887,41 +1809,14 @@
   "ui_observer_hits": {
     "message": "可疑评论"
   },
-  "ui_observer_threads": {
-    "message": "不同原帖"
-  },
-  "ui_observer_rate": {
-    "message": "近期命中占比"
-  },
   "ui_observer_items": {
     "message": "条"
-  },
-  "ui_observer_recent_hint": {
-    "message": "按最近 5 条有效判断计算"
-  },
-  "ui_observer_retention": {
-    "message": "证据保留"
-  },
-  "ui_observer_daily": {
-    "message": "每日分析上限"
-  },
-  "ui_observer_days_7": {
-    "message": "7 天"
-  },
-  "ui_observer_days_30": {
-    "message": "30 天"
-  },
-  "ui_observer_days_90": {
-    "message": "90 天"
   },
   "ui_observer_markers": {
     "message": "显示识别标记"
   },
   "ui_observer_mask": {
     "message": "提前遮罩可疑评论"
-  },
-  "ui_observer_advanced": {
-    "message": "高级规则"
   },
   "ui_probability_range": {
     "message": "支持概率区间"
@@ -2007,9 +1902,6 @@
   "ui_observer_single_threshold": {
     "message": "单条可疑概率"
   },
-  "ui_observer_invalid_rule": {
-    "message": "请填写 50–100 之间的概率。"
-  },
   "ui_observer_connected": {
     "message": "已连接"
   },
@@ -2054,9 +1946,6 @@
   "observer_error_settings": {
     "message": "屏蔽伪人的设置无效，请检查输入值。"
   },
-  "observer_error_threads": {
-    "message": "不同原帖的数量不能超过可疑评论的数量。"
-  },
   "observer_error_prompt": {
     "message": "提示词必须是文本，且不超过 12000 个字符。"
   },
@@ -2068,9 +1957,6 @@
   },
   "observer_error_database_unavailable": {
     "message": "无法打开观察记录数据库。"
-  },
-  "observer_error_transaction": {
-    "message": "观察记录保存失败，请重试。"
   },
   "ui_cache": {
     "message": "缓存"
@@ -2107,9 +1993,6 @@
   "ui_observer_count_evidence": {
     "message": "计入可疑证据"
   },
-  "ui_observer_rule_selection": {
-    "message": "可多选，累计达标后屏蔽。"
-  },
   "ui_observer_beta_notice": {
     "message": "Beta：可能错判或漏判。"
   },
@@ -2118,15 +2001,6 @@
   },
   "ui_name_rules": {
     "message": "自定义过滤"
-  },
-  "ui_name_rule_bnb": {
-    "message": "屏蔽昵称含 BNB 的账号"
-  },
-  "ui_name_rule_ai": {
-    "message": "昵称含汉字和独立 AI 标记"
-  },
-  "ui_name_rules_hint": {
-    "message": "仅处理浏览到的评论；白名单、已关注账号和 @grok 保留。"
   },
   "ui_name_records": {
     "message": "命中记录"
@@ -2261,9 +2135,6 @@
   "ui_filter_preview": {
     "message": "试匹配"
   },
-  "ui_filter_try": {
-    "message": "检查匹配"
-  },
   "ui_filter_matched": {
     "message": "命中规则"
   },
@@ -2344,9 +2215,6 @@
   "ui_check_connection": {
     "message": "检查模型连接"
   },
-  "ui_preview_animation": {
-    "message": "预览动画"
-  },
   "ui_replay_guide": {
     "message": "设置向导"
   },
@@ -2355,33 +2223,6 @@
   },
   "ui_percent_edit": {
     "message": "点击输入百分比"
-  },
-  "ui_see_effect": {
-    "message": "预估效果"
-  },
-  "ui_effect_hint": {
-    "message": "仅用当前模型与提示词的本地有效结果估算；不请求模型、不执行屏蔽。"
-  },
-  "ui_effect_loading": {
-    "message": "正在计算本地结果…"
-  },
-  "ui_effect_invalid": {
-    "message": "请先修正设置中的无效数值。"
-  },
-  "ui_effect_unavailable": {
-    "message": "暂无可用结果"
-  },
-  "ui_effect_stale": {
-    "message": "当前规则已变化，请放弃旧草稿后重新调整。"
-  },
-  "ui_effect_counts": {
-    "message": "$1 条评论：$2 条命中，$3 条达到屏蔽条件，$4 条达到遮罩条件；$5 条处理结果会变化。"
-  },
-  "ui_effect_observer_counts": {
-    "message": "$1 条评论：$2 条可疑，$3 个账号达到累计屏蔽条件，$4 条达到遮罩条件；$5 个账号处理结果会变化。"
-  },
-  "ui_observer_progress": {
-    "message": "命中 $1/$2 · 原帖 $3/$4 · 命中比例 $5%（要求 $6%）"
   },
   "ui_pause_scope": {
     "message": "暂停会停止新分析与屏蔽提交；撤销仍可执行，已发出的请求仍可能完成。"
@@ -2443,9 +2284,6 @@
   "setup_connect": {
     "message": "连接模型"
   },
-  "setup_features": {
-    "message": "选择功能"
-  },
   "setup_confirm": {
     "message": "确认设置"
   },
@@ -2476,44 +2314,17 @@
   "setup_demo": {
     "message": "示例"
   },
-  "setup_sample_reply": {
-    "message": "评论"
-  },
   "setup_model_analysis": {
     "message": "分析中"
-  },
-  "setup_result": {
-    "message": "分类结果"
   },
   "setup_sample_text": {
     "message": "公园散步的价值不只是运动，更是给大脑留出缓冲。建议从路线、时长和天气三个维度规划。你更偏向放松还是锻炼？"
   },
-  "setup_demo_probability": {
-    "message": "概率 96%"
-  },
-  "setup_demo_distribution": {
-    "message": "选项 A 96%\n选项 B 3%\n不确定 1%"
-  },
-  "setup_demo_undo": {
-    "message": "撤销"
-  },
-  "setup_demo_removed": {
-    "message": "已移除示例评论"
-  },
-  "setup_demo_reveal": {
-    "message": "点击查看隐藏内容"
-  },
   "setup_demo_evidence": {
     "message": "可疑记录 $1/3 · 演示"
   },
-  "setup_demo_start": {
-    "message": "屏蔽博主及支持者"
-  },
   "setup_demo_menu": {
     "message": "···"
-  },
-  "setup_demo_remove": {
-    "message": "试播删除动画"
   },
   "setup_auto_hint": {
     "message": "浏览时自动识别回复。累计模式逐条分析并累计可疑评论；综合模式首次遇到账号后，在后台获取近期回复，再一起判断。"
@@ -2551,12 +2362,6 @@
   "setup_stance_oppose": {
     "message": "我不同意。关注是因为喜欢内容，不应该变成必须回报的人情。"
   },
-  "ui_observer_account_review": {
-    "message": "同账号近期回复复核"
-  },
-  "ui_observer_account_review_hint": {
-    "message": "可选，会额外调用模型。最多合看近期5条回复，满足累计条数和不同原帖要求后复核；确认后可屏蔽账号。计入每日上限，关闭后删除复核用文本。"
-  },
   "ui_observer_review_result": {
     "message": "综合判定 $1 条 · 概率 $2% · 置信度 $3%"
   },
@@ -2584,18 +2389,6 @@
   "help_hits": {
     "message": "**同一账号累计多少条可疑评论后屏蔽。** 每条都须达到概率和置信度门槛。\n\n可选 1 条、2 条或自定义 1–100 条。只统计最近 30 天的不同评论，重复刷到同一条不重复计数；可以来自同一评论区。"
   },
-  "help_threads": {
-    "message": "**可疑评论要分布在多少个原帖下。** 同一评论区有很多回复，也只算 1 个原帖。\n\n例如设为 3，需要在 3 个原帖下都遇到可疑回复。调高会更难触发，不能超过可疑评论条数。"
-  },
-  "help_rate": {
-    "message": "**最近的有效判断中，有多少是可疑评论。** 最多看最近 5 条。\n\n例如 4 条里 3 条可疑，占比就是 75%。把握不足或未被选为屏蔽类别的“来源不明”不计入。\n\n还需满足可疑评论条数和不同原帖数。"
-  },
-  "help_retention": {
-    "message": "**观察到的评论在本地保留多久。** 过期后不再参与判断，但不会解除已有屏蔽。\n\n这与模型请求缓存的 30 天有效期是两回事。"
-  },
-  "help_daily": {
-    "message": "**每天最多向模型发送多少次分析请求。** 仅限制屏蔽伪人，不限制屏蔽抱团。\n\n累计模式逐条计数；综合模式收集不计数，整组分析计 1 次。缓存命中不扣次数，失败请求也计数。\n\n按 UTC 零点重置，即北京时间早上 8 点。"
-  },
   "help_following": {
     "message": "**保留你已关注的账号。** 无法确认关注状态时，也暂不处理。\n\n两个模块各自设置，白名单始终优先。"
   },
@@ -2604,9 +2397,6 @@
   },
   "help_observer_mask": {
     "message": "**账号尚未达到累计屏蔽条件时，先遮住可疑评论。** 保留原高度，不挤动页面。\n\n需要单条概率与置信度达标。综合模式没有单条分数，不能提前遮罩；达到整组屏蔽条件后仍正常播放删除动画。"
-  },
-  "help_review": {
-    "message": "需开启自动观察，会额外调用模型。合看同账号最近最多 5 条回复，至少 3 条、2 个原帖且满足更高的累计数量；超过 5 的数量条件不会触发。沿用概率、置信度和命中占比。每次间隔至少 1 小时并新增 2 条回复，计入每日上限；关闭后删除复核文本。"
   },
   "help_support": {
     "message": "**评论支持原帖的概率达到多少，才考虑屏蔽。** 还需达到模型置信度。\n\n仅在你主动启动的抱团任务中生效。使用自定义提示词时，按你选择的屏蔽类别判断。"
@@ -2621,7 +2411,7 @@
     "message": "**避免相同内容反复付费分析。** 相同模型、规则和上下文可以复用结果，30 天后过期。\n\n超出上限时，优先删除最久未使用的结果。\n\n**清理缓存只删除分析结果。** 观察记录、屏蔽记录和白名单都保留；之后再次分析相同内容可能重新计费。"
   },
   "help_endpoint": {
-    "message": "**两个模块共用的模型服务地址。** 需要兼容 Jev API。\n\n更换域名可能需要对应密钥和访问授权，模型也必须受该服务支持。保存连接会发送一次验证请求。"
+    "message": "**两个模块共用的模型服务地址。** 需要与所选 API 协议（Jev 或 OpenAI Decisions API）兼容。\n\n更换域名可能需要对应密钥和访问授权，模型也必须受该服务支持。保存连接会发送一次验证请求。"
   },
   "help_model": {
     "message": "**两个模块使用哪一个模型。** 必须受当前 API 端点支持。\n\n更换后不会把旧模型的判断混入新判断；缓存也按模型分别匹配。"
@@ -2644,9 +2434,6 @@
   "ui_combined_probability": {
     "message": "综合可疑概率"
   },
-  "ui_combined_ratio": {
-    "message": "样本命中占比"
-  },
   "ui_collected_unanalysed": {
     "message": "综合样本"
   },
@@ -2659,17 +2446,11 @@
   "help_collect_replies": {
     "message": "最多使用多少条近期回复，可设 1–10 条。跳过上下文缺失的回复继续寻找；读取结束后有几条可用就分析几条，不要求凑满。"
   },
-  "help_collect_threads": {
-    "message": "**样本至少来自多少个不同原帖。** 可设 2–5 个，不超过综合分析条数。\n\n同一评论区只算一个原帖。后台最多读取两页近期回复，仍不足时等待后续补充。"
-  },
   "help_combined_probability": {
     "message": "模型根据本次所有可用资料作整体分类。所选屏蔽类别的概率和模型置信度都达标，才进入屏蔽队列。"
   },
   "help_combined_confidence": {
     "message": "**模型对整组判断有多大把握。**\n\n必须和综合可疑概率同时达标。它与累计模式的置信度设置分开保存。"
-  },
-  "help_combined_ratio": {
-    "message": "**要求可疑特征出现在多少比例的回复里。**\n\n例如 3 条回复、设为 75%，向上取整，需要覆盖 3 条。不是把单条概率加起来取平均。\n\n这是给整组分析的判断要求，不使用累计模式的近期命中占比。"
   },
   "modes_title": {
     "message": "两种模式怎么选？"
@@ -3117,5 +2898,23 @@
   },
   "ui_cumulative_prompt_editor": {
     "message": "累计判定 · 自定义提示词"
+  },
+  "ui_api_format": {
+    "message": "API 协议"
+  },
+  "ui_api_format_jev": {
+    "message": "Jev"
+  },
+  "ui_api_format_openai_decisions": {
+    "message": "GPT Decisions"
+  },
+  "ui_invalid_api_format": {
+    "message": "不支持的 API 协议。"
+  },
+  "ui_model_refused_reply_skipped": {
+    "message": "模型拒绝判定此内容，已跳过此评论"
+  },
+  "help_api_format": {
+    "message": "**选择判定接口协议。**\n\n支持 **Jev**（systemone）与 OpenAI **GPT Decisions API**（/v1/decisions，如 gpt-6-luna）。切换协议会隔离缓存与观察记录。"
   }
 }

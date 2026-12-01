@@ -77,7 +77,7 @@ h2{font-size:20px;font-weight:800;line-height:24px}
 .option-controls{display:flex;gap:4px}
 .option-controls button{min-height:28px;padding:0 10px;font-size:13px;font-weight:500}
 .option-controls button:last-child{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,var(--border))}
-.option-controls button:last-child:hover{background:var(--red-soft)}
+.option-controls button:last-child:hover{background:var(--red-soft);color:var(--red)}
 .add-option{width:100%;min-height:44px;border-style:dashed;color:var(--blue)}
 #raw-editor{min-height:480px;font:13px/1.7 var(--mono);tab-size:2}
 
@@ -94,7 +94,7 @@ h2{font-size:20px;font-weight:800;line-height:24px}
 dialog{width:min(1040px,94vw);max-height:90vh;overflow:auto;padding:0 24px 24px;border:0;border-radius:16px;background:var(--bg);color:var(--ink);box-shadow:var(--shadow)}
 dialog::backdrop{background:var(--backdrop)}
 dialog>.section-heading{position:sticky;top:0;z-index:1;margin:0 -24px 4px;padding:16px 16px 8px 24px;background:var(--bg)}
-#close-preview{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:0}
+#close-preview{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:50%}
 .preview-grid{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,1.4fr);gap:24px}
 .sample-fields>label:not(.check){display:block;margin:12px 0 6px;font-size:13px;color:var(--muted)}
 .sample-fields>label:first-child{margin-top:0}

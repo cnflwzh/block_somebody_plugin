@@ -24,7 +24,7 @@
 | `src/lib/` | 判定规则、存储、Jev 请求与缓存、后台 X 请求 |
 | `src/lib/observer-core.js`、`src/lib/observer-store.js` | 屏蔽伪人的独立判定规则、账号观察证据与累计条件 |
 | `assets/` | 随扩展发布的静态资源 |
-| `docs/design/` | 设计原型与说明；历史原型不覆盖当前需求 |
+| `docs/images/` | README 使用的界面截图 |
 | `scripts/` | 构建、静态检查与发布文件清单 |
 | `tests/` | 使用本地模拟数据的核心功能测试 |
 | `dist/` | 生成的扩展目录，不直接编辑、不提交 |

@@ -1,3 +1,4 @@
+import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -55,6 +56,7 @@ test("worker flow: arm, whitelist, classify, background queue and undo", async t
   };
   const flush = async predicate => { for (let i = 0; i < 150; i++) { if (predicate()) return; await new Promise(r => setTimeout(r, 2)); } assert.fail("Worker did not reach expected state"); };
   try {
+    installBilibiliHost();
     await import("../src/background.js");
     const root = { id: "100000", conversationId: "100000", parentId: "", handle: "author", userId: "900000", text: "原帖观点" };
     const reply = { following: false, followingAccount: "viewer", followingAt: Date.now(), id: "100001", conversationId: "100000", parentId: "100000", handle: "supporter", userId: "900001", text: "明确支持原帖" };

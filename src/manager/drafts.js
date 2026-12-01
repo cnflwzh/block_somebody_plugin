@@ -23,10 +23,10 @@ export function sanitizeDrafts(value) {
   return result;
 }
 /** Create extension-local draft storage. Reads/writes are synchronous so closing a popup loses no pending timer. */
-export function createSettingsDrafts(storage = localStorage) {
+export function createSettingsDrafts(storage = localStorage, storageKey = KEY) {
   let drafts = {};
-  try { drafts = sanitizeDrafts(JSON.parse(storage.getItem(KEY) || "{}")); } catch { /* Invalid or unavailable storage starts empty. */ }
-  const persist = () => { try { storage.setItem(KEY, JSON.stringify(sanitizeDrafts(drafts))); return true; } catch { return false; } };
+  try { drafts = sanitizeDrafts(JSON.parse(storage.getItem(storageKey) || "{}")); } catch { /* Invalid or unavailable storage starts empty. */ }
+  const persist = () => { try { storage.setItem(storageKey, JSON.stringify(sanitizeDrafts(drafts))); return true; } catch { return false; } };
   return {
     capture(group, form) {
       const value = {};

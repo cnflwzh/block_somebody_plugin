@@ -1,3 +1,4 @@
+import { installBilibiliHost } from "./helpers/bilibili-host.mjs";
 import "./helpers/i18n.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -39,6 +40,7 @@ test("passive observer persists distinct evidence, queues independently, and hon
     return { account: "viewer", root: { id: rootId, conversationId: rootId, text: "具体的原帖内容", handle: "author", userId: "800001" }, reply: { id, parentId: rootId, conversationId: rootId, text: `模板回复 ${index}`, handle: `user${userId}`, userId, blueVerified: true, following: false, followingAccount: "viewer", followingAt: Date.now(), ...extra }, ancestors: [] };
   };
   try {
+    installBilibiliHost();
     await import("../src/background.js");
     const beforeGrok = jevCalls;
     assert.equal((await rpc("OBSERVE_REPLY", observation(90, "900090", { handle: "grok" }))).action, "skip");
